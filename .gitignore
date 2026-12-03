@@ -1,0 +1,56 @@
+# Environment & Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+!**/.env.production.example
+
+# Python & Virtual Environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+backend/.venv/
+backend/venv/
+.pytest_cache/
+**/.pytest_cache/
+.coverage
+htmlcov/
+
+# SQLite Databases & Logs (contains user profile, favorites, shopping list, search history)
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+backend/*.sqlite
+backend/*.sqlite3
+*.log
+backend/*.log
+
+# Node / Frontend
+node_modules/
+**/node_modules/
+dist/
+build/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# Capacitor / Android build artifacts
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

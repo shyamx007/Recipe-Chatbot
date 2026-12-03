@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FEF2F2"/>
+    </radialGradient>
+    <filter id="plateShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="400" height="280" rx="20" fill="url(#bgGrad)"/>
+  <circle cx="60" cy="52" r="28" fill="#16A34A" opacity="0.08"/>
+  <circle cx="342" cy="222" r="36" fill="#DC2626" opacity="0.08"/>
+  <g filter="url(#plateShadow)">
+    <circle cx="200" cy="145" r="98" fill="#FFFFFF"/>
+    <circle cx="200" cy="145" r="88" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+  </g>
+  
+        <circle cx="200" cy="145" r="78" fill="#FBBF24"/>
+        <path d="M140 135 Q175 110 210 135 T260 135" stroke="#DC2626" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M145 155 Q180 130 215 155 T258 152" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8"/>
+        <path d="M150 170 Q190 150 235 170" stroke="#DC2626" stroke-width="6" fill="none" stroke-linecap="round"/>
+        
+  <g opacity="0.92">
+    <ellipse cx="194" cy="138" rx="9" ry="5" fill="#16A34A" transform="rotate(-25 194 138)"/>
+    <ellipse cx="208" cy="142" rx="8" ry="4.5" fill="#16A34A" transform="rotate(28 208 142)"/>
+  </g>
+  <rect x="18" y="232" width="150" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.9"/>
+  <text x="93" y="251" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#1E293B">Hakka Noodles</text>
+</svg>

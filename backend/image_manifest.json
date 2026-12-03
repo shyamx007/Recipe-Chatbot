@@ -1,0 +1,332 @@
+{
+  "Classic Masala Dosa": {
+    "id": 1,
+    "image_url": "/images/recipes/01-classic-masala-dosa.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Masala_Dosa_2023.jpg/3840px-Masala_Dosa_2023.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Masala_dosa)"
+  },
+  "Soft Idli with Sambar": {
+    "id": 2,
+    "image_url": "/images/recipes/02-soft-idli-with-sambar.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Idli_Sambar-Noida-UP-SP004.jpg/960px-Idli_Sambar-Noida-UP-SP004.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Idli Sambar-Noida-UP-SP004.jpg, CC BY-SA 4.0)"
+  },
+  "South Indian Lemon Rice": {
+    "id": 3,
+    "image_url": "/images/recipes/03-south-indian-lemon-rice.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Chitranna_%28Lemon_Rice%29_prepared_by_an_indian_woman.jpg/960px-Chitranna_%28Lemon_Rice%29_prepared_by_an_indian_woman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Chitranna (Lemon Rice) prepared by an indian woman.jpg, GFDL)"
+  },
+  "Comforting Curd Rice": {
+    "id": 4,
+    "image_url": "/images/recipes/04-comforting-curd-rice.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Curd_rice_in_ICH_Bhopal.jpg/960px-Curd_rice_in_ICH_Bhopal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Curd rice in ICH Bhopal.jpg, CC BY-SA 4.0)"
+  },
+  "Ghee Ven Pongal": {
+    "id": 5,
+    "image_url": "/images/recipes/05-ghee-ven-pongal.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Pongalpot.jpg/960px-Pongalpot.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Pongalpot.jpg, Public domain)"
+  },
+  "Vegetable Rava Upma": {
+    "id": 6,
+    "image_url": "/images/recipes/06-vegetable-rava-upma.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/A_photo_of_Upma.jpg/3840px-A_photo_of_Upma.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Upma)"
+  },
+  "Crispy Medu Vada": {
+    "id": 7,
+    "image_url": "/images/recipes/07-crispy-medu-vada.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Medu_Vadas.JPG/3840px-Medu_Vadas.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Vada_(food))"
+  },
+  "Chettinad Chicken Curry": {
+    "id": 8,
+    "image_url": "/images/recipes/08-chettinad-chicken-curry.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Chettinad_Chicken_Fry-Home-AndhraPradesh-005.jpg/960px-Chettinad_Chicken_Fry-Home-AndhraPradesh-005.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Chicken Chettinad)"
+  },
+  "Kerala Coconut Fish Curry": {
+    "id": 9,
+    "image_url": "/images/recipes/09-kerala-coconut-fish-curry.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Fisheadcurry.JPG/960px-Fisheadcurry.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Fish head curry)"
+  },
+  "Karnataka Bisi Bele Bath": {
+    "id": 10,
+    "image_url": "/images/recipes/10-karnataka-bisi-bele-bath.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Bisi_Bele_Bath_%28Bisibelebath%29.JPG/3840px-Bisi_Bele_Bath_%28Bisibelebath%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Bisi_Bele_Bhat)"
+  },
+  "Vegetable Uttapam": {
+    "id": 11,
+    "image_url": "/images/recipes/11-vegetable-uttapam.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Uttapam_dosa.jpg/960px-Uttapam_dosa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Uttapam dosa.jpg, CC BY-SA 4.0)"
+  },
+  "Kerala Egg Roast (Mutta Roast)": {
+    "id": 12,
+    "image_url": "/images/recipes/12-kerala-egg-roast-mutta-roast.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Egg_roast_Kerala.jpg/960px-Egg_roast_Kerala.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Egg roast Kerala.jpg, CC BY-SA 4.0)"
+  },
+  "Crispy Onion Rava Dosa": {
+    "id": 13,
+    "image_url": "/images/recipes/13-crispy-onion-rava-dosa.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Dosa_at_Sri_Ganesha_Restauran%2C_Bangkok_%2844570742744%29.jpg/3840px-Dosa_at_Sri_Ganesha_Restauran%2C_Bangkok_%2844570742744%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Dosa_(food))"
+  },
+  "Traditional Kerala Avial": {
+    "id": 14,
+    "image_url": "/images/recipes/14-traditional-kerala-avial.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Avial_kyra_theatre.jpg/960px-Avial_kyra_theatre.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Avial kyra theatre.jpg, CC BY 2.0)"
+  },
+  "Paneer Butter Masala": {
+    "id": 15,
+    "image_url": "/images/recipes/15-paneer-butter-masala.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Paneer_butter_masala_2.jpg/960px-Paneer_butter_masala_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Paneer butter masala 2.jpg, CC BY-SA 4.0)"
+  },
+  "Palak Paneer": {
+    "id": 16,
+    "image_url": "/images/recipes/16-palak-paneer.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Palakpaneer_Rayagada_Odisha_0009.jpg/960px-Palakpaneer_Rayagada_Odisha_0009.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Palakpaneer Rayagada Odisha 0009.jpg, CC BY-SA 4.0)"
+  },
+  "Home-Style Dal Tadka": {
+    "id": 17,
+    "image_url": "/images/recipes/17-home-style-dal-tadka.jpg",
+    "source_url": "https://www.themealdb.com/images/media/meals/wuxrtu1483564410.jpg",
+    "attribution": "TheMealDB (Dal fry)"
+  },
+  "Aloo Gobi Masala": {
+    "id": 18,
+    "image_url": "/images/recipes/18-aloo-gobi-masala.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Aloo_gobi.jpg/960px-Aloo_gobi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Aloo gobi.jpg, CC BY-SA 2.0)"
+  },
+  "Punjabi Chana Masala": {
+    "id": 19,
+    "image_url": "/images/recipes/19-punjabi-chana-masala.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Chana_Masala_-_Mohammed_-_Spice_Of_Life_2024-05-27.jpg/960px-Chana_Masala_-_Mohammed_-_Spice_Of_Life_2024-05-27.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Chana Masala - Mohammed - Spice Of Life 2024-05-27.jpg, CC0)"
+  },
+  "Rajma Chawal": {
+    "id": 20,
+    "image_url": "/images/recipes/20-rajma-chawal.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Rajma_Chawal_Thali.jpg/960px-Rajma_Chawal_Thali.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Rajma Chawal Thali.jpg, CC BY-SA 4.0)"
+  },
+  "Old Delhi Butter Chicken": {
+    "id": 21,
+    "image_url": "/images/recipes/21-old-delhi-butter-chicken.jpg",
+    "source_url": "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
+    "attribution": "TheMealDB (Chicken Handi)"
+  },
+  "Hyderabadi Chicken Biryani": {
+    "id": 22,
+    "image_url": "/images/recipes/22-hyderabadi-chicken-biryani.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Hyderabadi_Chicken_Biryani.jpg/3840px-Hyderabadi_Chicken_Biryani.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Hyderabadi_biryani)"
+  },
+  "Matar Paneer": {
+    "id": 23,
+    "image_url": "/images/recipes/23-matar-paneer.jpg",
+    "source_url": "https://www.themealdb.com/images/media/meals/xxpqsy1511452222.jpg",
+    "attribution": "TheMealDB (Matar Paneer)"
+  },
+  "Stuffed Aloo Paratha": {
+    "id": 24,
+    "image_url": "/images/recipes/24-stuffed-aloo-paratha.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Aloo_Paratha_%2896238%29.jpg/960px-Aloo_Paratha_%2896238%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Aloo Paratha (96238).jpg, CC BY-SA 4.0)"
+  },
+  "Dhaba Style Egg Curry": {
+    "id": 25,
+    "image_url": "/images/recipes/25-dhaba-style-egg-curry.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Spicy_Anda_Curry.jpg/960px-Spicy_Anda_Curry.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Spicy Anda Curry.jpg, CC BY-SA 4.0)"
+  },
+  "Kadai Paneer": {
+    "id": 26,
+    "image_url": "/images/recipes/26-kadai-paneer.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kadai_paneer_with_garlic_naan.jpg/960px-Kadai_paneer_with_garlic_naan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Kadai paneer with garlic naan.jpg, CC BY-SA 4.0)"
+  },
+  "Bhindi Masala": {
+    "id": 27,
+    "image_url": "/images/recipes/27-bhindi-masala.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Bhindi_Masala.jpg/960px-Bhindi_Masala.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Bhindi fry)"
+  },
+  "Fragrant Jeera Rice": {
+    "id": 28,
+    "image_url": "/images/recipes/28-fragrant-jeera-rice.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Jeera-rice.JPG/960px-Jeera-rice.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Jeera-rice.JPG, CC BY-SA 2.0)"
+  },
+  "Vegetable Hakka Noodles": {
+    "id": 29,
+    "image_url": "/images/recipes/29-vegetable-hakka-noodles.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Homemade_Chow_mein_with_shrimps_and_meat_with_a_choy_and_Choung.jpg/3840px-Homemade_Chow_mein_with_shrimps_and_meat_with_a_choy_and_Choung.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Chow_mein)"
+  },
+  "Classic Veg Fried Rice": {
+    "id": 30,
+    "image_url": "/images/recipes/30-classic-veg-fried-rice.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg/960px-Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Fried rice)"
+  },
+  "Indo-Chinese Chilli Paneer": {
+    "id": 31,
+    "image_url": "/images/recipes/31-indo-chinese-chilli-paneer.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Chilly_Paneer_01.jpg/960px-Chilly_Paneer_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Chilly Paneer 01.jpg, CC BY-SA 4.0)"
+  },
+  "Egg Fried Rice": {
+    "id": 32,
+    "image_url": "/images/recipes/32-egg-fried-rice.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg/3840px-Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Fried_rice)"
+  },
+  "Chicken Manchurian Gravy": {
+    "id": 33,
+    "image_url": "/images/recipes/33-chicken-manchurian-gravy.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Chicken_Manchurian_%28Hyderabad_Style%29_%2811960049916%29.jpg/3840px-Chicken_Manchurian_%28Hyderabad_Style%29_%2811960049916%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Manchurian_(dish))"
+  },
+  "Sweet Corn Vegetable Soup": {
+    "id": 34,
+    "image_url": "/images/recipes/34-sweet-corn-vegetable-soup.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Corn_soup.jpg/960px-Corn_soup.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Corn soup)"
+  },
+  "Schezwan Veg Noodles": {
+    "id": 35,
+    "image_url": "/images/recipes/35-schezwan-veg-noodles.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Schezwan_noodles.jpg/960px-Schezwan_noodles.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Schezwan noodles.jpg, CC BY-SA 4.0)"
+  },
+  "Garlic Pepper Chicken Stir-Fry": {
+    "id": 36,
+    "image_url": "/images/recipes/36-garlic-pepper-chicken-stir-fry.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Almond_chicken_from_Panda_Express_2.jpg/960px-Almond_chicken_from_Panda_Express_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Almond chicken)"
+  },
+  "Spaghetti Aglio e Olio": {
+    "id": 37,
+    "image_url": "/images/recipes/37-spaghetti-aglio-e-olio.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Spaghetti_aglio_e_olio_KB.jpg/960px-Spaghetti_aglio_e_olio_KB.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Spaghetti aglio e olio KB.jpg, CC BY-SA 4.0)"
+  },
+  "Creamy Garlic Alfredo Pasta": {
+    "id": 38,
+    "image_url": "/images/recipes/38-creamy-garlic-alfredo-pasta.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Fettuccine_Alfredo_originals.jpg/960px-Fettuccine_Alfredo_originals.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Fettuccine Alfredo)"
+  },
+  "Penne Arrabbiata": {
+    "id": 39,
+    "image_url": "/images/recipes/39-penne-arrabbiata.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Penne_Arrabbiata.jpg/960px-Penne_Arrabbiata.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Penne Arrabbiata.jpg, CC BY-SA 4.0)"
+  },
+  "Homemade Margherita Skillet Pizza": {
+    "id": 40,
+    "image_url": "/images/recipes/40-homemade-margherita-skillet-pizza.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Margherita_Originale.JPG/960px-Margherita_Originale.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Margherita Originale.JPG, CC BY-SA 3.0)"
+  },
+  "Creamy Vegetable Risotto": {
+    "id": 41,
+    "image_url": "/images/recipes/41-creamy-vegetable-risotto.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Risotto_with_speck_and_goat_cheese_%286101067436%29.jpg/960px-Risotto_with_speck_and_goat_cheese_%286101067436%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Risotto)"
+  },
+  "Herb Roasted Garlic Potatoes": {
+    "id": 42,
+    "image_url": "/images/recipes/42-herb-roasted-garlic-potatoes.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Liat_Portal_for_Foodie_Disorder_-_Grilled_Salmon_with_Roasted_Potatoes_and_Asparagus.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Grilled_Salmon_with_Roasted_Potatoes_and_Asparagus.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Liat Portal for Foodie Disorder - Grilled Salmon with Roasted Potatoes and Asparagus.jpg, CC BY-SA 4.0)"
+  },
+  "Mediterranean Tomato Basil Soup": {
+    "id": 43,
+    "image_url": "/images/recipes/43-mediterranean-tomato-basil-soup.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Tomato_soup%2C_plant-based_%2844040252791%29.jpg/3840px-Tomato_soup%2C_plant-based_%2844040252791%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Tomato_soup)"
+  },
+  "Fluffy Vegetable Masala Omelette": {
+    "id": 44,
+    "image_url": "/images/recipes/44-fluffy-vegetable-masala-omelette.jpg",
+    "source_url": "https://www.themealdb.com/images/media/meals/hqaejl1695738653.jpg",
+    "attribution": "TheMealDB (Bread omelette)"
+  },
+  "Herb Grilled Garlic Chicken": {
+    "id": 45,
+    "image_url": "/images/recipes/45-herb-grilled-garlic-chicken.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Chickens_in_market.jpg/960px-Chickens_in_market.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Chicken as food)"
+  },
+  "Creamy Spinach & Corn Toast": {
+    "id": 46,
+    "image_url": "/images/recipes/46-creamy-spinach-corn-toast.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Cheddar%2C_Spinach%2C_Sirancha%2C_Peppers_toastie_-_The_Green_Room_2025-07-17.jpg/960px-Cheddar%2C_Spinach%2C_Sirancha%2C_Peppers_toastie_-_The_Green_Room_2025-07-17.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Cheddar, Spinach, Sirancha, Peppers toastie - The Green Room 2025-07-17.jpg, CC0)"
+  },
+  "Garlic Butter Mashed Potatoes": {
+    "id": 47,
+    "image_url": "/images/recipes/47-garlic-butter-mashed-potatoes.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Sous_vide_mashed_potatoes.jpg/960px-Sous_vide_mashed_potatoes.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Mashed potato)"
+  },
+  "Crunchy Rainbow Garden Salad": {
+    "id": 48,
+    "image_url": "/images/recipes/48-crunchy-rainbow-garden-salad.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Salad_platter.jpg/960px-Salad_platter.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Salad)"
+  },
+  "Scrambled Egg Avocado & Herb Bowl": {
+    "id": 49,
+    "image_url": "/images/recipes/49-scrambled-egg-avocado-herb-bowl.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Avocado_toast_at_Voyager_Espresso_%2833134505776%29.jpg/960px-Avocado_toast_at_Voyager_Espresso_%2833134505776%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Avocado toast)"
+  },
+  "Cheesy Bean & Corn Quesadilla": {
+    "id": 50,
+    "image_url": "/images/recipes/50-cheesy-bean-corn-quesadilla.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Quesadilla_2.jpg/960px-Quesadilla_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Quesadilla 2.jpg, CC BY-SA 3.0)"
+  },
+  "Crispy Spiced Bean Tacos": {
+    "id": 51,
+    "image_url": "/images/recipes/51-crispy-spiced-bean-tacos.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/001_Tacos_de_carnitas%2C_carne_asada_y_al_pastor.jpg/3840px-001_Tacos_de_carnitas%2C_carne_asada_y_al_pastor.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Taco)"
+  },
+  "Mexican Chicken Fajita Rice Bowl": {
+    "id": 52,
+    "image_url": "/images/recipes/52-mexican-chicken-fajita-rice-bowl.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Chicken_fajita_platter%2C_Lone_Star_Texas_Grill%2C_Windsor%2C_Ontario%2C_2025-06-14_03.jpg/3840px-Chicken_fajita_platter%2C_Lone_Star_Texas_Grill%2C_Windsor%2C_Ontario%2C_2025-06-14_03.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Fajita)"
+  },
+  "Zesty Tomato Salsa & Loaded Nacho Bowl": {
+    "id": 53,
+    "image_url": "/images/recipes/53-zesty-tomato-salsa-loaded-nacho-bowl.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Nachos-cheese.jpg/960px-Nachos-cheese.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (Nachos)"
+  },
+  "Spicy Egg & Bean Breakfast Burrito": {
+    "id": 54,
+    "image_url": "/images/recipes/54-spicy-egg-bean-breakfast-burrito.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/New_Mexican_breakfast_burrito.jpg/3840px-New_Mexican_breakfast_burrito.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Wikipedia / Wikimedia Commons (https://en.wikipedia.org/wiki/Breakfast_burrito)"
+  },
+  "One-Pan Mexican Veg Enchilada Skillet": {
+    "id": 55,
+    "image_url": "/images/recipes/55-one-pan-mexican-veg-enchilada-skillet.jpg",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Enchiladas_At_Mas_Malo_%2884226035%29.jpeg/960px-Enchiladas_At_Mas_Malo_%2884226035%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "attribution": "Wikimedia Commons (File:Enchiladas At Mas Malo (84226035).jpeg, CC BY-SA 3.0)"
+  }
+}

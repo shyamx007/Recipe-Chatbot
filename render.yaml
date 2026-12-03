@@ -1,0 +1,49 @@
+# Render Blueprint for RecipeBot AI (Flask Backend + React/Vite Static Frontend)
+# Note: SQLite on Render's free plan uses an ephemeral filesystem (resets on redeploy/sleep).
+# For persistent SQLite storage on a paid Render plan, switch `plan: free` to `plan: starter`,
+# uncomment the `disk` section below, and set DATABASE_PATH=/var/data/recipebot.db.
+
+services:
+  - type: web
+    name: recipebot-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py app:app
+    healthCheckPath: /api/health
+    # disk:
+    #   name: recipebot-sqlite
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_PATH
+        value: recipebot.db
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ALLOW_RENDER_ORIGINS
+        value: "true"
+      - key: ALLOW_VERCEL_ORIGINS
+        value: "true"
+      - key: AI_RATE_LIMIT_PER_MINUTE
+        value: "20"
+
+  - type: web
+    name: recipebot-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
