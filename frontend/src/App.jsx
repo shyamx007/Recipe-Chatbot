@@ -36,6 +36,7 @@ const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
 const ShoppingListPage = lazy(() => import("./pages/ShoppingListPage"));
 const RecipeDetailModal = lazy(() => import("./components/RecipeDetailModal"));
 const PreferencesModal = lazy(() => import("./components/PreferencesModal"));
+const GuidedCookingModal = lazy(() => import("./components/GuidedCookingModal"));
 
 const NAV_ITEMS = [
   { id: "home", label: "Home", shortLabel: "Home", icon: Home },
@@ -99,8 +100,9 @@ export default function App() {
   const [suggestions, setSuggestions] = useState([]);
   const [matchLoading, setMatchLoading] = useState(false);
 
-  // Active recipe detail modal
+  // Active recipe detail modal & guided cooking mode
   const [selectedRecipe, setSelectedRecipe] = useState(null);
+  const [cookingRecipe, setCookingRecipe] = useState(null);
 
   const lastSuggestKeyRef = useRef("");
   const suggestAbortRef = useRef(null);
@@ -108,6 +110,12 @@ export default function App() {
   const { toasts, showToast, dismissToast } = useToasts();
 
   const handleBack = useCallback(() => {
+    if (cookingRecipe) {
+      if (window.confirm("Leave Guided Cooking Mode? Your current step progress will close.")) {
+        setCookingRecipe(null);
+      }
+      return true;
+    }
     if (prefsOpen) {
       setPrefsOpen(false);
       return true;
@@ -121,7 +129,7 @@ export default function App() {
       return true;
     }
     return false;
-  }, [prefsOpen, selectedRecipe, activeTab]);
+  }, [cookingRecipe, prefsOpen, selectedRecipe, activeTab]);
 
   useCapacitorNavigation({
     darkMode: Boolean(profile?.dark_mode),
@@ -311,6 +319,9 @@ export default function App() {
         setSelectedRecipe((prev) =>
           prev && prev.id === recipe.id ? { ...prev, is_favorite: !currentlyFav } : prev
         );
+        setCookingRecipe((prev) =>
+          prev && prev.id === recipe.id ? { ...prev, is_favorite: !currentlyFav } : prev
+        );
 
         const favRes = await api.getFavorites();
         setFavorites(favRes.favorites || []);
@@ -409,6 +420,7 @@ export default function App() {
                 }
               : r;
           setSelectedRecipe((prev) => (prev ? patchRating(prev) : prev));
+          setCookingRecipe((prev) => (prev ? patchRating(prev) : prev));
           setAllRecipes((prev) => prev.map(patchRating));
           showToast(`Rated ${rating} ★ — thank you!`, "success");
         }
@@ -485,6 +497,20 @@ export default function App() {
     setActiveTab("discover");
     runSuggestions();
   }, [runSuggestions]);
+
+  const handleStartCooking = useCallback((recipeToCook) => {
+    setSelectedRecipe(null);
+    setCookingRecipe(recipeToCook);
+  }, []);
+
+  const handleCloseCooking = useCallback(() => {
+    setCookingRecipe(null);
+  }, []);
+
+  const handleReturnHomeFromCooking = useCallback(() => {
+    setCookingRecipe(null);
+    setActiveTab("home");
+  }, []);
 
   const pendingShopCount = useMemo(
     () => shoppingItems.filter((i) => !i.is_purchased).length,
@@ -654,7 +680,22 @@ export default function App() {
             onClose={handleCloseModal}
             onToggleFavorite={handleToggleFavorite}
             onAddMissingAndGoToShopping={handleAddMissingAndGoToShopping}
+            onStartCooking={handleStartCooking}
             onRateRecipe={handleRateRecipe}
+            onToast={showToast}
+          />
+        )}
+
+        {cookingRecipe && (
+          <GuidedCookingModal
+            recipe={cookingRecipe}
+            profile={profile}
+            selectedIngredients={selectedIngredients}
+            aiConfigured={Boolean(health?.ai_configured)}
+            onToggleFavorite={handleToggleFavorite}
+            onRateRecipe={handleRateRecipe}
+            onReturnHome={handleReturnHomeFromCooking}
+            onClose={handleCloseCooking}
             onToast={showToast}
           />
         )}

@@ -24,6 +24,7 @@ import {
   Leaf,
   Package,
   AlertTriangle,
+  ArrowRight,
   SkipForward,
   SlidersHorizontal,
 } from "lucide-react";
@@ -120,6 +121,7 @@ export const RecipeDetailModal = memo(function RecipeDetailModal({
   onClose,
   onToggleFavorite,
   onAddMissingAndGoToShopping,
+  onStartCooking,
   onRateRecipe,
   onToast,
 }) {
@@ -232,7 +234,7 @@ export const RecipeDetailModal = memo(function RecipeDetailModal({
 
   const handleSkipAndContinue = async () => {
     if (!recipe.id) {
-      onToast?.("Recipe steps are ready below.", "info");
+      onStartCooking?.(recipe);
       return;
     }
     setAdapting(true);
@@ -330,6 +332,17 @@ export const RecipeDetailModal = memo(function RecipeDetailModal({
               <strong>{recipe.difficulty}</strong>
               <span>Level</span>
             </div>
+          </div>
+
+          <div className="start-cooking-bar">
+            <button
+              type="button"
+              className="btn-primary full"
+              onClick={() => onStartCooking?.(recipe)}
+            >
+              <Play size={17} />
+              <span>Start Cooking (Guided Assistant)</span>
+            </button>
           </div>
 
           {/* Smart Ingredient Shopping Assistant */}
@@ -523,6 +536,27 @@ export const RecipeDetailModal = memo(function RecipeDetailModal({
                     </li>
                   ))}
                 </ol>
+
+                <div className="adjusted-cta-row">
+                  <button
+                    type="button"
+                    className="btn-primary full"
+                    onClick={() =>
+                      onStartCooking?.({
+                        ...recipe,
+                        instructions: adjustedRecipe.adjusted_instructions,
+                        isAdjusted: true,
+                      })
+                    }
+                  >
+                    <ArrowRight size={16} />
+                    <span>
+                      {adjustedRecipe.can_prepare
+                        ? "Start Cooking Adjusted Recipe"
+                        : "Start Cooking Anyway (View Steps)"}
+                    </span>
+                  </button>
+                </div>
               </div>
             )}
           </section>

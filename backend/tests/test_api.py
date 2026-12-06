@@ -622,3 +622,44 @@ def test_chat_accepts_long_history_replies_and_rejects_blank_message(client, mon
     res_blank = client.post("/api/chat", json={"message": "   "})
     assert res_blank.status_code == 400
 
+
+def test_chat_guided_cooking_recipe_context_injected(client, monkeypatch):
+    captured = {}
+
+    class FakeResp:
+        text = "Lower the flame to medium and simmer uncovered for 3 minutes to thicken."
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            captured["system_instruction"] = kwargs["config"].system_instruction
+            return FakeResp()
+
+    class FakeClient:
+        models = FakeModels()
+
+    monkeypatch.setattr("config.Config.GEMINI_API_KEY", "AQ.Ab8RN6ValidNewFormatGeminiKey1234567890")
+    monkeypatch.setattr("ai_engine._get_client", lambda: FakeClient())
+
+    res = client.post(
+        "/api/chat",
+        json={
+            "message": "Why is my curry too watery?",
+            "dietary_preference": "vegetarian",
+            "allergies": ["nuts"],
+            "recipe_context": {
+                "recipe_title": "Paneer Butter Masala",
+                "cuisine": "North Indian",
+                "current_step_number": 3,
+                "total_steps": 5,
+                "current_step_text": "Add tomato puree and simmer until rich.",
+                "ingredients": ["Paneer (250g)", "Tomato (3 medium)"],
+            },
+        },
+    )
+    assert res.status_code == 200
+    sys_inst = captured["system_instruction"]
+    assert "Paneer Butter Masala" in sys_inst
+    assert "Step (3 of 5)" in sys_inst
+    assert "Add tomato puree and simmer until rich." in sys_inst
+    assert "Paneer (250g)" in sys_inst
+

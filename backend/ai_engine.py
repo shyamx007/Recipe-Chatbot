@@ -384,6 +384,18 @@ def chat_with_assistant(req: ChatRequest) -> dict[str, Any]:
     """Run a context-aware cooking conversation using Google Gemini."""
     client = _get_client()
 
+    recipe_ctx_block = ""
+    if req.recipe_context:
+        rc = req.recipe_context
+        ing_summary = ", ".join(rc.ingredients[:30]) if rc.ingredients else "Not listed"
+        recipe_ctx_block = (
+            f"\nActive Guided Cooking Context:"
+            f"\n- Recipe: {rc.recipe_title}" + (f" ({rc.cuisine})" if rc.cuisine else "") +
+            f"\n- Current Step ({rc.current_step_number} of {rc.total_steps}): {rc.current_step_text}"
+            f"\n- Recipe Ingredients: {ing_summary}"
+            "\nTailor your answer directly to help the user with this exact step and dish."
+        )
+
     system_instruction = (
         "You are RecipeBot AI ('Your Personal Smart Cooking Assistant'), a friendly, knowledgeable "
         "culinary and Indian/global home-cooking assistant. Give clear, concise, practical cooking advice, "
@@ -393,7 +405,8 @@ def chat_with_assistant(req: ChatRequest) -> dict[str, Any]:
         f"Respect the user's dietary preference: '{req.dietary_preference}'. "
         f"Strictly avoid allergens: {', '.join(req.allergies) if req.allergies else 'None'}. "
         f"User's current pantry ingredients: {', '.join(req.available_ingredients) if req.available_ingredients else 'Not specified'}. "
-        "If the question is unrelated to food, cooking, nutrition, or kitchen skills, politely steer back to cooking."
+        f"{recipe_ctx_block}"
+        "\nIf the question is unrelated to food, cooking, nutrition, or kitchen skills, politely steer back to cooking."
     )
 
     contents: list[types.Content] = []

@@ -107,6 +107,17 @@ class ChatMessage(BaseModel):
         return cleaned
 
 
+class RecipeChatContext(BaseModel):
+    """Optional active recipe & step context sent from Guided Cooking Mode."""
+
+    recipe_title: str = Field(..., min_length=1, max_length=160)
+    cuisine: str = Field(default="", max_length=60)
+    current_step_number: int = Field(default=1, ge=1, le=100)
+    total_steps: int = Field(default=1, ge=1, le=100)
+    current_step_text: str = Field(default="", max_length=1500)
+    ingredients: list[str] = Field(default_factory=list, max_length=50)
+
+
 class ChatRequest(BaseModel):
     """Input schema for AI cooking chatbot."""
 
@@ -115,6 +126,7 @@ class ChatRequest(BaseModel):
     dietary_preference: str = Field(default="all", max_length=30)
     allergies: list[str] = Field(default_factory=list, max_length=20)
     available_ingredients: list[str] = Field(default_factory=list, max_length=40)
+    recipe_context: Optional[RecipeChatContext] = None
 
     @field_validator("message")
     @classmethod
