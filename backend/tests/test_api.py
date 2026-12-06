@@ -16,6 +16,9 @@ from app import create_app
 @pytest.fixture()
 def client(tmp_path):
     """Create an isolated test client backed by a temporary SQLite database."""
+    from routes.api import _rate_buckets
+
+    _rate_buckets.clear()
     db_file = str(tmp_path / "test_recipebot.db")
     app = create_app(db_path=db_file)
     app.config["TESTING"] = True
@@ -586,4 +589,36 @@ def test_gunicorn_config_binds_platform_port(monkeypatch):
     ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "gunicorn.conf.py"))
     assert ns["bind"] == "0.0.0.0:8080"
     assert ns["workers"] == 1
+
+
+def test_chat_accepts_long_history_replies_and_rejects_blank_message(client, monkeypatch):
+    class FakeResp:
+        text = "Here is a shorter summary step list."
+
+    class FakeModels:
+        def generate_content(self, **_kwargs):
+            return FakeResp()
+
+    class FakeClient:
+        models = FakeModels()
+
+    monkeypatch.setattr("config.Config.GEMINI_API_KEY", "AQ.Ab8RN6ValidNewFormatGeminiKey1234567890")
+    monkeypatch.setattr("ai_engine._get_client", lambda: FakeClient())
+
+    long_history_reply = "Step detail. " * 450  # > 5000 chars (would previously 400 on >4000)
+    res_ok = client.post(
+        "/api/chat",
+        json={
+            "message": "Summarize that",
+            "history": [
+                {"role": "user", "content": "Give full biryani recipe"},
+                {"role": "assistant", "content": long_history_reply},
+            ],
+        },
+    )
+    assert res_ok.status_code == 200
+    assert res_ok.get_json()["reply"] == "Here is a shorter summary step list."
+
+    res_blank = client.post("/api/chat", json={"message": "   "})
+    assert res_blank.status_code == 400
 

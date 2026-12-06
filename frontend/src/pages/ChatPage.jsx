@@ -9,6 +9,7 @@ import {
 import { api } from "../services/api";
 
 const CHAT_STORAGE_KEY = "recipebot_chat_messages_v1";
+const MAX_CHAT_INPUT_LEN = 1500;
 
 const INITIAL_MESSAGE = {
   id: "welcome",
@@ -25,6 +26,18 @@ const STARTER_QUESTIONS = [
   "Suggest a healthy quick breakfast.",
   "How do I make paneer butter masala?",
 ];
+
+/** Safely render inline **bold** segments without HTML injection. */
+function renderFormattedText(text) {
+  if (!text) return null;
+  const parts = String(text).split(/(\*\*[^*\n]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 const StarterChips = memo(function StarterChips({ onSelect, disabled }) {
   return (
@@ -52,12 +65,12 @@ const ChatMessageItem = memo(function ChatMessageItem({ msg, onRetry }) {
       <div className="chat-role">
         {msg.role === "assistant" ? "Cooking Chatbot" : "You"}
       </div>
-      <div className="chat-text">{msg.content}</div>
+      <div className="chat-text">{renderFormattedText(msg.content)}</div>
       {msg.isError && msg.retryText && (
         <button
           type="button"
           className="chat-retry-btn"
-          onClick={() => onRetry(msg.retryText)}
+          onClick={() => onRetry(msg.retryText, msg.id)}
         >
           <RotateCcw size={13} /> Retry
         </button>
@@ -101,6 +114,7 @@ const ChatInputBar = memo(function ChatInputBar({ onSend, disabled }) {
       <input
         type="text"
         value={text}
+        maxLength={MAX_CHAT_INPUT_LEN}
         onChange={(e) => setText(e.target.value)}
         placeholder="Ask about recipes, spices, substitutions..."
         aria-label="Ask Cooking Chatbot"
@@ -169,21 +183,31 @@ export const ChatPage = memo(function ChatPage({
   }, []);
 
   const handleSendChat = useCallback(
-    async (rawText) => {
-      const text = (rawText || "").trim();
+    async (rawText, retryErrorId = null) => {
+      const text = (rawText || "").trim().slice(0, MAX_CHAT_INPUT_LEN);
       if (!text || chatLoading) return;
 
-      const snapshotHistory = messagesRef.current.slice(-10).map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
+      // Never forward failed error bubbles or empty strings in LLM history
+      const snapshotHistory = messagesRef.current
+        .filter((m) => !m.isError && m.content && m.content.trim())
+        .slice(-10)
+        .map((m) => ({
+          role: m.role,
+          content: m.content.trim().slice(0, 15000),
+        }));
 
-      const userMsg = {
-        id: `u-${Date.now()}`,
-        role: "user",
-        content: text,
-      };
-      setMessages((prev) => [...prev, userMsg]);
+      if (retryErrorId) {
+        // Remove the failed error bubble cleanly without duplicating the preceding user message
+        setMessages((prev) => prev.filter((m) => m.id !== retryErrorId));
+      } else {
+        const userMsg = {
+          id: `u-${Date.now()}`,
+          role: "user",
+          content: text,
+        };
+        setMessages((prev) => [...prev, userMsg]);
+      }
+
       setChatLoading(true);
 
       abortRef.current?.abort();

@@ -399,6 +399,9 @@ def chat_with_assistant(req: ChatRequest) -> dict[str, Any]:
     contents: list[types.Content] = []
     for msg in req.history[-12:]:
         role = "model" if msg.role == "assistant" else "user"
+        # Ensure conversation contents start with a user turn for strict model compatibility
+        if not contents and role == "model":
+            continue
         contents.append(
             types.Content(
                 role=role,
@@ -435,10 +438,14 @@ def chat_with_assistant(req: ChatRequest) -> dict[str, Any]:
         logger.error("Gemini chat request failed [%s]: %s", classified.code, classified.message)
         raise classified from exc
 
-    reply = (getattr(response, "text", None) or "").strip()
+    try:
+        raw_reply = getattr(response, "text", None)
+    except Exception:
+        raw_reply = None
+    reply = (raw_reply or "").strip()
     if not reply:
         raise AIServiceError(
-            "Gemini returned an empty chat reply.",
+            "The cooking assistant could not generate a reply for that prompt. Try rephrasing your cooking question.",
             code="GEMINI_EMPTY_RESPONSE",
             status_code=502,
         )

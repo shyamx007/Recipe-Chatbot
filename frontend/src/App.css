@@ -1296,15 +1296,15 @@ select:focus {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: calc(100vh - 245px);
-  min-height: 400px;
+  height: calc(100dvh - 245px);
+  min-height: 320px;
   max-height: 680px;
   box-shadow: var(--shadow-sm);
 }
 
 @media (min-width: 900px) {
   .chat-shell {
-    height: calc(100vh - 235px);
+    height: calc(100dvh - 235px);
   }
 }
 

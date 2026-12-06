@@ -100,7 +100,11 @@ async function request(path, options = {}) {
     }
 
     if (!res.ok) {
-      const msg = data?.error || `Request failed with status ${res.status}`;
+      const msg =
+        data?.error ||
+        (res.status >= 502
+          ? "Backend server is waking up or temporarily unavailable. Please try again in a few seconds."
+          : `Request failed with status ${res.status}`);
       const apiErr = new Error(msg);
       apiErr.status = res.status;
       apiErr.code = data?.code || "API_ERROR";

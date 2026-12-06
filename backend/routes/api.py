@@ -44,6 +44,12 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 _rate_buckets: dict[str, deque[float]] = defaultdict(deque)
 
 
+def _client_ip() -> str:
+    """Resolve client IP cleanly behind Render/reverse proxies."""
+    fwd = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+    return fwd or request.remote_addr or "local"
+
+
 def _check_rate_limit(bucket_key: str) -> tuple[bool, int]:
     """Enforce per-minute request limits on AI endpoints."""
     limit = Config.AI_RATE_LIMIT_PER_MINUTE
@@ -381,7 +387,13 @@ def suggest_recipes_endpoint():
 @api_bp.post("/ai-recipe")
 def ai_recipe_endpoint():
     """Generate a validated custom recipe via Google Gemini API."""
-    allowed, retry_after = _check_rate_limit(f"ai:{request.remote_addr or 'local'}")
+    payload = request.get_json(silent=True) or {}
+    try:
+        req = AIRecipeRequest.model_validate(payload)
+    except ValidationError as exc:
+        return _validation_error_response(exc)
+
+    allowed, retry_after = _check_rate_limit(f"ai:{_client_ip()}")
     if not allowed:
         return jsonify(
             {
@@ -389,12 +401,6 @@ def ai_recipe_endpoint():
                 "code": "RATE_LIMIT_EXCEEDED",
             }
         ), 429
-
-    payload = request.get_json(silent=True) or {}
-    try:
-        req = AIRecipeRequest.model_validate(payload)
-    except ValidationError as exc:
-        return _validation_error_response(exc)
 
     try:
         recipe = generate_ai_recipe(req)
@@ -406,7 +412,13 @@ def ai_recipe_endpoint():
 @api_bp.post("/chat")
 def ai_chat_endpoint():
     """Interactive context-aware cooking chatbot powered by Google Gemini."""
-    allowed, retry_after = _check_rate_limit(f"chat:{request.remote_addr or 'local'}")
+    payload = request.get_json(silent=True) or {}
+    try:
+        req = ChatRequest.model_validate(payload)
+    except ValidationError as exc:
+        return _validation_error_response(exc)
+
+    allowed, retry_after = _check_rate_limit(f"chat:{_client_ip()}")
     if not allowed:
         return jsonify(
             {
@@ -414,12 +426,6 @@ def ai_chat_endpoint():
                 "code": "RATE_LIMIT_EXCEEDED",
             }
         ), 429
-
-    payload = request.get_json(silent=True) or {}
-    try:
-        req = ChatRequest.model_validate(payload)
-    except ValidationError as exc:
-        return _validation_error_response(exc)
 
     try:
         result = chat_with_assistant(req)

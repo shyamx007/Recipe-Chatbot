@@ -96,7 +96,15 @@ class ChatMessage(BaseModel):
     """Single message in chatbot conversation history."""
 
     role: Literal["user", "assistant"]
-    content: str = Field(..., min_length=1, max_length=4000)
+    content: str = Field(..., min_length=1, max_length=16000)
+
+    @field_validator("content")
+    @classmethod
+    def validate_non_blank_content(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Chat message content cannot be blank")
+        return cleaned
 
 
 class ChatRequest(BaseModel):
@@ -107,6 +115,14 @@ class ChatRequest(BaseModel):
     dietary_preference: str = Field(default="all", max_length=30)
     allergies: list[str] = Field(default_factory=list, max_length=20)
     available_ingredients: list[str] = Field(default_factory=list, max_length=40)
+
+    @field_validator("message")
+    @classmethod
+    def validate_non_blank_message(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Message cannot be empty")
+        return cleaned
 
 
 class FavoriteRequest(BaseModel):
