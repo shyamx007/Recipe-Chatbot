@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { User, Moon, Sun, ShieldCheck, Server, Check, Plus, X } from "lucide-react";
 import { getApiBaseUrl, setCustomApiBaseUrl } from "../services/api";
 
@@ -39,9 +39,20 @@ export const PreferencesModal = memo(function PreferencesModal({
   const [darkMode, setDarkMode] = useState(Boolean(profile?.dark_mode));
   const [customAllergy, setCustomAllergy] = useState("");
   const [serverUrl, setServerUrl] = useState(getApiBaseUrl());
+  const closeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (open) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       setClosing(false);
       setName(profile?.name || "Home Chef");
       setDiet(profile?.dietary_preference || "all");
@@ -54,7 +65,9 @@ export const PreferencesModal = memo(function PreferencesModal({
 
   const requestClose = useCallback(() => {
     setClosing(true);
-    setTimeout(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setClosing(false);
       onClose();
     }, 220);
@@ -106,7 +119,12 @@ export const PreferencesModal = memo(function PreferencesModal({
 
   const handleApplyServerUrl = async (e) => {
     e.preventDefault();
-    setCustomApiBaseUrl(serverUrl);
+    const clean = (serverUrl || "").trim();
+    if (clean && clean !== "/api" && !/^https?:\/\/[^/\s]+/i.test(clean)) {
+      onToast?.("Enter a valid URL starting with https:// or http:// (or leave blank for /api).", "error");
+      return;
+    }
+    setCustomApiBaseUrl(clean);
     onToast?.("Backend API URL updated. Checking connection...", "info");
     await onReconnectBackend();
   };

@@ -137,9 +137,13 @@ def _get_client() -> genai.Client:
         )
 
     api_key = Config.get_cleaned_gemini_key()
-    # Explicitly pass api_key and vertexai=False so the SDK sends x-goog-api-key
-    # (never Authorization: Bearer) and ignores conflicting GOOGLE_API_KEY / Vertex env vars.
-    return genai.Client(api_key=api_key, vertexai=False)
+    # Explicitly pass api_key, vertexai=False (x-goog-api-key), and 30s request timeout
+    # so stalled upstream calls never hang Gunicorn threads.
+    return genai.Client(
+        api_key=api_key,
+        vertexai=False,
+        http_options=types.HttpOptions(timeout=30000),
+    )
 
 
 def _should_fallback_model(exc: Exception) -> bool:
@@ -415,18 +419,33 @@ def chat_with_assistant(req: ChatRequest) -> dict[str, Any]:
         # Ensure conversation contents start with a user turn for strict model compatibility
         if not contents and role == "model":
             continue
+        # Merge consecutive same-role turns so Gemini turn alternation stays valid
+        if contents and contents[-1].role == role:
+            prev_text = contents[-1].parts[0].text or ""
+            contents[-1] = types.Content(
+                role=role,
+                parts=[types.Part.from_text(text=f"{prev_text}\n\n{msg.content}")],
+            )
+        else:
+            contents.append(
+                types.Content(
+                    role=role,
+                    parts=[types.Part.from_text(text=msg.content)],
+                )
+            )
+    if contents and contents[-1].role == "user":
+        prev_text = contents[-1].parts[0].text or ""
+        contents[-1] = types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"{prev_text}\n\n{req.message}")],
+        )
+    else:
         contents.append(
             types.Content(
-                role=role,
-                parts=[types.Part.from_text(text=msg.content)],
+                role="user",
+                parts=[types.Part.from_text(text=req.message)],
             )
         )
-    contents.append(
-        types.Content(
-            role="user",
-            parts=[types.Part.from_text(text=req.message)],
-        )
-    )
 
     model_name = _get_model_name()
     logger.info(

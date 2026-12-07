@@ -16,6 +16,7 @@ def create_app(db_path: Optional[str] = None) -> Flask:
     app = Flask(__name__)
     app.config["DATABASE_PATH"] = db_path or Config.DATABASE_PATH
     app.config["JSON_SORT_KEYS"] = False
+    app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024  # 1 MB request size limit
     # Preserve UTF-8 characters (Kannada, Hindi, Tamil, en-dash, emojis) in JSON responses
     app.json.ensure_ascii = False
     app.json.mimetype = "application/json; charset=utf-8"
@@ -28,9 +29,11 @@ def create_app(db_path: Optional[str] = None) -> Flask:
     )
 
     @app.after_request
-    def ensure_utf8_json_header(response):
+    def ensure_utf8_and_security_headers(response):
         if response.mimetype == "application/json":
             response.headers["Content-Type"] = "application/json; charset=utf-8"
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
 
     seed_database(app.config["DATABASE_PATH"])
@@ -44,6 +47,10 @@ def create_app(db_path: Optional[str] = None) -> Flask:
     @app.errorhandler(405)
     def method_not_allowed(_err):
         return jsonify({"error": "Method not allowed"}), 405
+
+    @app.errorhandler(413)
+    def payload_too_large(_err):
+        return jsonify({"error": "Request payload too large (max 1 MB)"}), 413
 
     @app.errorhandler(500)
     def internal_error(_err):

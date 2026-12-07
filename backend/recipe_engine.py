@@ -3,7 +3,7 @@
 import json
 from typing import Any, Optional
 
-from database import db_session, serialize_recipe_row
+from database import db_session, serialize_recipe_row, serialize_recipe_rows
 from services.normalizer import normalize_ingredient
 
 ALLERGY_KEYWORDS: dict[str, set[str]] = {
@@ -94,10 +94,10 @@ def suggest_recipes(
 
     with db_session(db_path) as conn:
         rows = conn.execute("SELECT * FROM recipes ORDER BY is_popular DESC, id ASC").fetchall()
+        serialized_recipes = serialize_recipe_rows(conn, rows, user_id=user_id)
         results: list[dict[str, Any]] = []
 
-        for row in rows:
-            recipe = serialize_recipe_row(conn, row, user_id=user_id)
+        for recipe in serialized_recipes:
 
             if cuisine_norm and cuisine_norm != "all":
                 if recipe["cuisine"].lower() != cuisine_norm:
@@ -326,27 +326,16 @@ def _match_ingredient(ing_norm: str, user_norm_set: set[str]) -> bool:
     )
 
 
-def compare_recipe_ingredients(
-    recipe_id: int,
+def _build_recipe_comparison(
+    recipe: dict[str, Any],
     available_ingredients: list[str],
-    user_id: int = 1,
-    db_path: Optional[str] = None,
-) -> Optional[dict[str, Any]]:
-    """
-    Compare a recipe's ingredients against the user's kitchen inventory and classify
-    into available, missing, essential missing, and optional missing ingredients.
-    """
+) -> dict[str, Any]:
+    """Classify recipe ingredients against available kitchen ingredients."""
     user_norm_set = {
         norm
         for item in available_ingredients
         if (norm := normalize_ingredient(item))
     }
-
-    with db_session(db_path) as conn:
-        row = conn.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
-        if not row:
-            return None
-        recipe = serialize_recipe_row(conn, row, user_id=user_id)
 
     available_list: list[dict[str, Any]] = []
     missing_list: list[dict[str, Any]] = []
@@ -387,6 +376,25 @@ def compare_recipe_ingredients(
     }
 
 
+def compare_recipe_ingredients(
+    recipe_id: int,
+    available_ingredients: list[str],
+    user_id: int = 1,
+    db_path: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """
+    Compare a recipe's ingredients against the user's kitchen inventory and classify
+    into available, missing, essential missing, and optional missing ingredients.
+    """
+    with db_session(db_path) as conn:
+        row = conn.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+        if not row:
+            return None
+        recipe = serialize_recipe_row(conn, row, user_id=user_id)
+
+    return _build_recipe_comparison(recipe, available_ingredients)
+
+
 def adapt_recipe_with_available(
     recipe_id: int,
     available_ingredients: list[str],
@@ -398,18 +406,13 @@ def adapt_recipe_with_available(
     Safely adapts optional steps, suggests verified substitutes where valid, and
     explicitly flags when an essential ingredient has no suitable substitute.
     """
-    comparison = compare_recipe_ingredients(
-        recipe_id=recipe_id,
-        available_ingredients=available_ingredients,
-        user_id=user_id,
-        db_path=db_path,
-    )
-    if comparison is None:
-        return None
-
     with db_session(db_path) as conn:
         row = conn.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+        if not row:
+            return None
         recipe = serialize_recipe_row(conn, row, user_id=user_id)
+
+    comparison = _build_recipe_comparison(recipe, available_ingredients)
 
     user_norm_set = {
         norm

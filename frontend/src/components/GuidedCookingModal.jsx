@@ -37,6 +37,18 @@ const STEP_HELP_PROMPTS = [
   "Explain this cooking step in simpler language.",
 ];
 
+/** Safely render inline **bold** segments without HTML injection. */
+function renderFormattedText(text) {
+  if (!text) return null;
+  const parts = String(text).split(/(\*\*[^*\n]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 /** Extract explicit timer minutes from a step instruction if mentioned. */
 function detectStepMinutes(text = "") {
   const match = text.match(/(\d+)\s*(?:to\s*\d+\s*)?(?:min|minute|minutes|mins)\b/i);
@@ -235,7 +247,9 @@ const AskAssistantDrawer = memo(function AskAssistantDrawer({
         ]);
         onToast?.(msg, "error");
       } finally {
-        setLoading(false);
+        if (abortRef.current === controller) {
+          setLoading(false);
+        }
       }
     },
     [loading, qaHistory, profile, selectedIngredients, recipe, currentStep, totalSteps, stepText, onToast]
@@ -291,7 +305,7 @@ const AskAssistantDrawer = memo(function AskAssistantDrawer({
               <div className="chat-role">
                 {item.role === "assistant" ? "Cooking Assistant" : "You"}
               </div>
-              <div className="chat-text">{item.content}</div>
+              <div className="chat-text">{renderFormattedText(item.content)}</div>
             </div>
           ))}
           {loading && <div className="muted-text">Thinking about your step...</div>}
@@ -363,13 +377,29 @@ export const GuidedCookingModal = memo(function GuidedCookingModal({
     explicitMinutes ||
     Math.max(2, Math.round((Number(recipe?.cook_time_minutes) || 15) / Math.max(totalSteps, 1)));
 
-  // Reset step state when opening a new recipe
+  // Reset or restore persisted cooking step progress when opening a recipe
   useEffect(() => {
     setCurrentStep(0);
     setCompletedSteps([]);
     setIsFinished(false);
     setConfirmExit(false);
-  }, [recipe?.id, recipe?.title]);
+    if (!recipe?.id || recipe?.isAdjusted) return undefined;
+
+    let active = true;
+    api.getCookingProgress(recipe.id).then((res) => {
+      if (!active || !res?.progress) return;
+      const savedStep = Number(res.progress.current_step) || 0;
+      if (!res.progress.is_completed && savedStep > 0 && savedStep < totalSteps) {
+        setCurrentStep(savedStep);
+        setCompletedSteps(
+          Array.isArray(res.progress.completed_steps) ? res.progress.completed_steps : []
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [recipe?.id, recipe?.title, recipe?.isAdjusted, totalSteps]);
 
   // Stop speech cleanly on unmount
   useEffect(() => {
@@ -438,14 +468,25 @@ export const GuidedCookingModal = memo(function GuidedCookingModal({
 
   const handleNextStep = () => {
     narrator.stop();
-    setCompletedSteps((prev) => Array.from(new Set([...prev, currentStep])));
+    const updatedCompleted = Array.from(new Set([...completedSteps, currentStep]));
+    setCompletedSteps(updatedCompleted);
     if (currentStep >= totalSteps - 1) {
       setIsFinished(true);
+      if (recipe?.id && !recipe?.isAdjusted) {
+        api.completeCookingProgress(recipe.id);
+      }
       onToast?.("All steps completed! Great cooking!", "success");
       return;
     }
     const next = currentStep + 1;
     setCurrentStep(next);
+    if (recipe?.id && !recipe?.isAdjusted) {
+      api.saveCookingProgress(recipe.id, {
+        current_step: next,
+        completed_steps: updatedCompleted,
+        is_completed: false,
+      });
+    }
     if (narrator.autoPlay && narrator.isSupported) {
       speakStep(next);
     }
@@ -456,6 +497,13 @@ export const GuidedCookingModal = memo(function GuidedCookingModal({
     narrator.stop();
     const prev = currentStep - 1;
     setCurrentStep(prev);
+    if (recipe?.id && !recipe?.isAdjusted) {
+      api.saveCookingProgress(recipe.id, {
+        current_step: prev,
+        completed_steps: completedSteps,
+        is_completed: false,
+      });
+    }
     if (narrator.autoPlay && narrator.isSupported) {
       speakStep(prev);
     }
@@ -575,6 +623,13 @@ export const GuidedCookingModal = memo(function GuidedCookingModal({
                     narrator.stop();
                     setIsFinished(false);
                     setCurrentStep(idx);
+                    if (recipe?.id && !recipe?.isAdjusted) {
+                      api.saveCookingProgress(recipe.id, {
+                        current_step: idx,
+                        completed_steps: completedSteps,
+                        is_completed: false,
+                      });
+                    }
                     if (narrator.autoPlay && narrator.isSupported) speakStep(idx);
                   }}
                   aria-label={`Go to step ${idx + 1}`}
@@ -684,14 +739,16 @@ export const GuidedCookingModal = memo(function GuidedCookingModal({
             </p>
 
             <div className="completion-actions-grid">
-              <button
-                type="button"
-                className="btn-secondary-lg"
-                onClick={() => onToggleFavorite(recipe)}
-              >
-                <Heart size={18} fill={recipe.is_favorite ? "#ef4444" : "none"} />
-                <span>{recipe.is_favorite ? "Saved in Favorites" : "Save to Favorites"}</span>
-              </button>
+              {recipe.id && (
+                <button
+                  type="button"
+                  className="btn-secondary-lg"
+                  onClick={() => onToggleFavorite(recipe)}
+                >
+                  <Heart size={18} fill={recipe.is_favorite ? "#ef4444" : "none"} />
+                  <span>{recipe.is_favorite ? "Saved in Favorites" : "Save to Favorites"}</span>
+                </button>
+              )}
 
               <button
                 type="button"

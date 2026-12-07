@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { api } from "./services/api";
+import { matchRecipesLocally } from "./services/offlineEngine";
 import {
   cookingTimerStore,
   useCapacitorNavigation,
@@ -174,8 +175,18 @@ export default function App() {
       }
 
       setAllIngredients(ingRes?.ingredients || []);
-      setAllRecipes(recRes?.recipes || []);
-      setSuggestions(recRes?.recipes || []);
+      const fetchedRecipes = recRes?.recipes || [];
+      setAllRecipes(fetchedRecipes);
+      const initialSuggestions =
+        resolvedDiet !== "all" || resolvedAllergies.length > 0
+          ? matchRecipesLocally(fetchedRecipes, {
+              ingredients: [],
+              dietary_preference: resolvedDiet,
+              allergies: resolvedAllergies,
+              cuisine: "all",
+            })
+          : fetchedRecipes;
+      setSuggestions(initialSuggestions);
       setRecentRecipes(recentRes?.recipes || []);
       setFavorites(favRes?.favorites || []);
       setShoppingItems(shopRes?.items || []);
@@ -204,13 +215,14 @@ export default function App() {
       overrideDiet = null,
       overrideCuisine = null,
       overrideMaxTime = null,
-      force = false
+      force = false,
+      overrideAllergies = null
     ) => {
       const ings = overrideIngredients ?? selectedIngredients;
       const diet = overrideDiet ?? dietaryFilter;
       const cuis = overrideCuisine ?? cuisineFilter;
       const maxT = overrideMaxTime ?? maxTimeFilter;
-      const allergies = profile?.allergies || [];
+      const allergies = overrideAllergies ?? profile?.allergies ?? [];
 
       const queryKey = JSON.stringify({ ings, diet, cuis, maxT, allergies });
       if (!force && queryKey === lastSuggestKeyRef.current) {
@@ -439,12 +451,22 @@ export default function App() {
         if (updates.dietary_preference) {
           setDietaryFilter(updates.dietary_preference);
         }
+        if (updates.dietary_preference !== undefined || updates.allergies !== undefined) {
+          runSuggestions(
+            null,
+            updates.dietary_preference ?? res.profile?.dietary_preference ?? dietaryFilter,
+            null,
+            null,
+            true,
+            res.profile?.allergies ?? []
+          );
+        }
         showToast("Preferences saved", "success");
       } catch (err) {
         showToast(err.message || "Failed to save profile", "error");
       }
     },
-    [showToast]
+    [dietaryFilter, runSuggestions, showToast]
   );
 
   const handleChangeDietaryFilter = useCallback(

@@ -663,3 +663,58 @@ def test_chat_guided_cooking_recipe_context_injected(client, monkeypatch):
     assert "Add tomato puree and simmer until rich." in sys_inst
     assert "Paneer (250g)" in sys_inst
 
+
+def test_cooking_progress_persistence_and_completion(client):
+    init_res = client.get("/api/cooking-progress/1")
+    assert init_res.status_code == 200
+    assert init_res.get_json()["progress"]["current_step"] == 0
+    assert init_res.get_json()["progress"]["is_completed"] is False
+
+    put_res = client.put(
+        "/api/cooking-progress/1",
+        json={"current_step": 2, "completed_steps": [0, 1], "is_completed": False},
+    )
+    assert put_res.status_code == 200
+    prog = put_res.get_json()["progress"]
+    assert prog["current_step"] == 2
+    assert prog["completed_steps"] == [0, 1]
+
+    done_res = client.post("/api/cooking-progress/1/complete")
+    assert done_res.status_code == 200
+    done_prog = done_res.get_json()["progress"]
+    assert done_prog["is_completed"] is True
+    assert len(done_prog["completed_steps"]) >= 4
+
+
+def test_recipes_allergy_filter_case_dedup_and_security_headers(client):
+    res = client.get("/api/recipes?allergies=dairy&limit=80")
+    assert res.status_code == 200
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    for r in res.get_json()["recipes"]:
+        assert "dairy" not in [a.lower() for a in r["allergens"]]
+        ing_norms = [i["normalized_name"] for i in r["ingredients"]]
+        assert "paneer" not in ing_norms
+        assert "curd" not in ing_norms
+
+    # Case-insensitive duplicate prevention on save-ai for existing recipe title
+    dup_res = client.post(
+        "/api/recipes/save-ai",
+        json={
+            "title": "classic masala dosa",
+            "description": "Crispy fermented rice crepe with potato filling.",
+            "cuisine": "South Indian",
+            "dietary_category": "vegan",
+            "prep_time_minutes": 10,
+            "cook_time_minutes": 15,
+            "difficulty": "Easy",
+            "servings": 2,
+            "ingredients": [
+                {"name": "Rice", "quantity": "1 cup", "available": True},
+                {"name": "Potato", "quantity": "2 medium", "available": True},
+            ],
+            "instructions": ["Make batter.", "Cook crisp dosa."],
+        },
+    )
+    assert dup_res.status_code == 200
+    assert dup_res.get_json()["recipe"]["title"] == "Classic Masala Dosa"
+

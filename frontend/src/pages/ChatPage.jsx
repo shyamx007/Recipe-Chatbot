@@ -249,7 +249,9 @@ export const ChatPage = memo(function ChatPage({
         ]);
         onToast?.(friendly, "error");
       } finally {
-        setChatLoading(false);
+        if (abortRef.current === controller) {
+          setChatLoading(false);
+        }
       }
     },
     [chatLoading, profile?.dietary_preference, profile?.allergies, selectedIngredients, onToast]
@@ -258,6 +260,11 @@ export const ChatPage = memo(function ChatPage({
   const handleClearChat = useCallback(() => {
     abortRef.current?.abort();
     setChatLoading(false);
+    try {
+      sessionStorage.removeItem(CHAT_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     setMessages([INITIAL_MESSAGE]);
   }, []);
 

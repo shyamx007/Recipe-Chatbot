@@ -2,6 +2,7 @@ import React, { memo, useMemo, useState } from "react";
 import { Search, Clock, Flame, ChefHat, ArrowRight } from "lucide-react";
 import { RecipeCard } from "../components/RecipeCard";
 import { IngredientPicker } from "../components/IngredientPicker";
+import { violatesAllergy, violatesDiet } from "../services/offlineEngine";
 
 const CUISINES = [
   "all",
@@ -34,15 +35,12 @@ export const HomePage = memo(function HomePage({
   const filteredRecipes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const diet = (profile?.dietary_preference || "all").toLowerCase();
+    const allergies = profile?.allergies || [];
     return allRecipes.filter((r) => {
       if (activeCuisine !== "all" && r.cuisine !== activeCuisine) return false;
       if (maxTime !== "all" && r.total_time_minutes > Number(maxTime)) return false;
-      if (diet === "vegan" && r.dietary_category !== "vegan") return false;
-      if (diet === "vegetarian" && !["vegetarian", "vegan"].includes(r.dietary_category))
-        return false;
-      if (diet === "egg" && !["vegetarian", "vegan", "egg"].includes(r.dietary_category))
-        return false;
-      if (diet === "gluten-free" && !r.is_gluten_free) return false;
+      if (violatesDiet(r, diet)) return false;
+      if (violatesAllergy(r, allergies)) return false;
       if (q) {
         const hay = `${r.title} ${r.description} ${r.cuisine} ${(r.ingredients || [])
           .map((i) => i.name)
@@ -51,7 +49,7 @@ export const HomePage = memo(function HomePage({
       }
       return true;
     });
-  }, [allRecipes, searchQuery, activeCuisine, maxTime, profile?.dietary_preference]);
+  }, [allRecipes, searchQuery, activeCuisine, maxTime, profile?.dietary_preference, profile?.allergies]);
 
   const popularRecipes = useMemo(
     () => filteredRecipes.filter((r) => r.is_popular).slice(0, 8),

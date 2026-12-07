@@ -150,7 +150,7 @@ class ShoppingItemRequest(BaseModel):
     quantity: str = Field(default="", max_length=60)
     category: str = Field(default="Groceries", max_length=50)
     recipe_id: Optional[int] = Field(default=None, ge=1)
-    items: Optional[list[dict]] = None
+    items: Optional[list[dict]] = Field(default=None, max_length=100)
 
 
 class ShoppingItemUpdateRequest(BaseModel):
@@ -198,3 +198,11 @@ class RecipeAdaptRequest(BaseModel):
     """Input schema for adapting a recipe when user skips missing ingredients."""
 
     available_ingredients: list[str] = Field(default_factory=list, max_length=80)
+
+
+class CookingProgressUpdateRequest(BaseModel):
+    """Input schema for persisting step-by-step guided cooking progress."""
+
+    current_step: int = Field(default=0, ge=0, le=100)
+    completed_steps: list[int] = Field(default_factory=list, max_length=100)
+    is_completed: bool = False

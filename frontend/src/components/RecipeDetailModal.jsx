@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   X,
   Heart,
@@ -137,10 +137,19 @@ export const RecipeDetailModal = memo(function RecipeDetailModal({
   // Skip & Adapt ("Your Adjusted Recipe") state
   const [adapting, setAdapting] = useState(false);
   const [adjustedRecipe, setAdjustedRecipe] = useState(null);
+  const closeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   const requestClose = useCallback(() => {
     setClosing(true);
-    setTimeout(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setClosing(false);
       onClose();
     }, 220);
@@ -148,6 +157,10 @@ export const RecipeDetailModal = memo(function RecipeDetailModal({
 
   useEffect(() => {
     if (recipe) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       setClosing(false);
     }
   }, [recipe]);

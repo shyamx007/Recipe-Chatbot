@@ -1,6 +1,7 @@
 """REST API routes for RecipeBot AI."""
 
 import json
+import threading
 import time
 from collections import defaultdict, deque
 from typing import Any, Callable
@@ -15,11 +16,12 @@ from ai_engine import (
     is_gemini_configured,
 )
 from config import Config
-from database import db_session, serialize_recipe_row
+from database import db_session, ensure_default_user, serialize_recipe_row, serialize_recipe_rows
 from models.schemas import (
     AIRecipeRequest,
     AIRecipeResponse,
     ChatRequest,
+    CookingProgressUpdateRequest,
     FavoriteRequest,
     IngredientCompareRequest,
     RatingRequest,
@@ -30,6 +32,7 @@ from models.schemas import (
     UserProfileUpdateRequest,
 )
 from recipe_engine import (
+    _violates_allergies,
     _violates_diet,
     adapt_recipe_with_available,
     compare_recipe_ingredients,
@@ -40,8 +43,9 @@ from services.normalizer import normalize_ingredient
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
-# Simple in-memory sliding-window rate limiter per IP for AI endpoints
+# Thread-safe in-memory sliding-window rate limiter per IP for AI endpoints
 _rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+_rate_lock = threading.Lock()
 
 
 def _client_ip() -> str:
@@ -51,16 +55,24 @@ def _client_ip() -> str:
 
 
 def _check_rate_limit(bucket_key: str) -> tuple[bool, int]:
-    """Enforce per-minute request limits on AI endpoints."""
+    """Enforce per-minute request limits on AI endpoints safely across threads."""
     limit = Config.AI_RATE_LIMIT_PER_MINUTE
     now = time.time()
-    window = _rate_buckets[bucket_key]
-    while window and now - window[0] > 60.0:
-        window.popleft()
-    if len(window) >= limit:
-        retry_after = max(1, int(60 - (now - window[0])))
-        return False, retry_after
-    window.append(now)
+    with _rate_lock:
+        window = _rate_buckets[bucket_key]
+        while window and now - window[0] > 60.0:
+            window.popleft()
+        if len(window) >= limit:
+            retry_after = max(1, int(60 - (now - window[0])))
+            return False, retry_after
+        window.append(now)
+        # Prevent unbounded bucket map growth over long uptimes
+        if len(_rate_buckets) > 2000:
+            stale_keys = [
+                k for k, dq in _rate_buckets.items() if not dq or now - dq[-1] > 60.0
+            ]
+            for k in stale_keys:
+                del _rate_buckets[k]
     return True, 0
 
 
@@ -138,6 +150,8 @@ def list_recipes():
     search = request.args.get("search", "").strip().lower()
     cuisine = request.args.get("cuisine", "all").strip()
     dietary = request.args.get("dietary", "all").strip().lower()
+    allergies_raw = request.args.get("allergies", "").strip()
+    allergies = [a.strip() for a in allergies_raw.split(",") if a.strip()] if allergies_raw else []
     popular_only = request.args.get("popular", "").lower() in ("1", "true")
     max_time_raw = request.args.get("max_time", "").strip()
     limit_raw = request.args.get("limit", "60").strip()
@@ -159,9 +173,9 @@ def list_recipes():
     db_path = _get_db_path()
     with db_session(db_path) as conn:
         rows = conn.execute("SELECT * FROM recipes ORDER BY is_popular DESC, id ASC").fetchall()
+        serialized = serialize_recipe_rows(conn, rows)
         recipes: list[dict[str, Any]] = []
-        for row in rows:
-            recipe = serialize_recipe_row(conn, row)
+        for recipe in serialized:
             if popular_only and not recipe["is_popular"]:
                 continue
             if cuisine.lower() != "all" and recipe["cuisine"].lower() != cuisine.lower():
@@ -169,6 +183,8 @@ def list_recipes():
             if max_time is not None and recipe["total_time_minutes"] > max_time:
                 continue
             if _violates_diet(recipe, dietary):
+                continue
+            if _violates_allergies(recipe, allergies):
                 continue
             if search:
                 haystack = " ".join(
@@ -230,7 +246,7 @@ def save_ai_recipe():
 
     with db_session(db_path) as conn:
         existing = conn.execute(
-            "SELECT * FROM recipes WHERE title = ?", (data["title"],)
+            "SELECT * FROM recipes WHERE LOWER(title) = LOWER(?)", (data["title"].strip(),)
         ).fetchone()
         if existing:
             return jsonify({"recipe": serialize_recipe_row(conn, existing)}), 200
@@ -350,7 +366,7 @@ def get_recently_viewed():
             LIMIT 12
             """
         ).fetchall()
-        recipes = [serialize_recipe_row(conn, row) for row in rows]
+        recipes = serialize_recipe_rows(conn, rows)
     return jsonify({"recipes": recipes}), 200
 
 
@@ -448,9 +464,9 @@ def get_favorites():
             ORDER BY f.created_at DESC
             """
         ).fetchall()
+        serialized = serialize_recipe_rows(conn, rows)
         favorites = []
-        for row in rows:
-            item = serialize_recipe_row(conn, row)
+        for item, row in zip(serialized, rows):
             item["favorite_id"] = row["favorite_id"]
             item["favorited_at"] = row["favorited_at"]
             favorites.append(item)
@@ -680,7 +696,7 @@ def get_profile():
     """Fetch user dietary preferences, allergies, and theme settings."""
     db_path = _get_db_path()
     with db_session(db_path) as conn:
-        row = conn.execute("SELECT * FROM users WHERE id = 1").fetchone()
+        row = ensure_default_user(conn)
     return jsonify(
         {
             "profile": {
@@ -707,7 +723,7 @@ def update_profile():
 
     db_path = _get_db_path()
     with db_session(db_path) as conn:
-        row = conn.execute("SELECT * FROM users WHERE id = 1").fetchone()
+        row = ensure_default_user(conn)
         name = req.name.strip() if req.name is not None else row["name"]
         diet = req.dietary_preference if req.dietary_preference is not None else row["dietary_preference"]
         allergies = (
@@ -815,5 +831,132 @@ def get_search_history():
                 }
                 for r in rows
             ]
+        }
+    ), 200
+
+
+@api_bp.get("/cooking-progress/<int:recipe_id>")
+def get_cooking_progress(recipe_id: int):
+    """Retrieve persisted guided cooking progress for a recipe."""
+    db_path = _get_db_path()
+    with db_session(db_path) as conn:
+        recipe_exists = conn.execute("SELECT 1 FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+        if not recipe_exists:
+            return jsonify({"error": f"Recipe {recipe_id} not found"}), 404
+        row = conn.execute(
+            "SELECT * FROM cooking_progress WHERE user_id = 1 AND recipe_id = ?",
+            (recipe_id,),
+        ).fetchone()
+
+    if not row:
+        return jsonify(
+            {
+                "progress": {
+                    "recipe_id": recipe_id,
+                    "current_step": 0,
+                    "completed_steps": [],
+                    "is_completed": False,
+                    "updated_at": None,
+                }
+            }
+        ), 200
+
+    return jsonify(
+        {
+            "progress": {
+                "recipe_id": recipe_id,
+                "current_step": row["current_step"],
+                "completed_steps": json.loads(row["completed_steps_json"]),
+                "is_completed": bool(row["is_completed"]),
+                "updated_at": row["updated_at"],
+            }
+        }
+    ), 200
+
+
+@api_bp.put("/cooking-progress/<int:recipe_id>")
+def upsert_cooking_progress(recipe_id: int):
+    """Save or update step-by-step guided cooking progress in SQLite."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        req = CookingProgressUpdateRequest.model_validate(payload)
+    except ValidationError as exc:
+        return _validation_error_response(exc)
+
+    db_path = _get_db_path()
+    with db_session(db_path) as conn:
+        recipe_exists = conn.execute("SELECT 1 FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+        if not recipe_exists:
+            return jsonify({"error": f"Recipe {recipe_id} not found"}), 404
+
+        unique_completed = sorted(set(s for s in req.completed_steps if s >= 0))
+        conn.execute(
+            """
+            INSERT INTO cooking_progress (user_id, recipe_id, current_step, completed_steps_json, is_completed, updated_at)
+            VALUES (1, ?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(user_id, recipe_id) DO UPDATE SET
+                current_step = excluded.current_step,
+                completed_steps_json = excluded.completed_steps_json,
+                is_completed = excluded.is_completed,
+                updated_at = datetime('now')
+            """,
+            (recipe_id, req.current_step, json.dumps(unique_completed), int(req.is_completed)),
+        )
+        updated = conn.execute(
+            "SELECT * FROM cooking_progress WHERE user_id = 1 AND recipe_id = ?",
+            (recipe_id,),
+        ).fetchone()
+
+    return jsonify(
+        {
+            "progress": {
+                "recipe_id": recipe_id,
+                "current_step": updated["current_step"],
+                "completed_steps": json.loads(updated["completed_steps_json"]),
+                "is_completed": bool(updated["is_completed"]),
+                "updated_at": updated["updated_at"],
+            }
+        }
+    ), 200
+
+
+@api_bp.post("/cooking-progress/<int:recipe_id>/complete")
+def complete_cooking_progress(recipe_id: int):
+    """Mark a guided cooking session as completed in SQLite."""
+    db_path = _get_db_path()
+    with db_session(db_path) as conn:
+        row = conn.execute("SELECT instructions_json FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+        if not row:
+            return jsonify({"error": f"Recipe {recipe_id} not found"}), 404
+        steps = json.loads(row["instructions_json"])
+        all_indices = list(range(len(steps)))
+        last_step = max(0, len(steps) - 1)
+        conn.execute(
+            """
+            INSERT INTO cooking_progress (user_id, recipe_id, current_step, completed_steps_json, is_completed, updated_at)
+            VALUES (1, ?, ?, ?, 1, datetime('now'))
+            ON CONFLICT(user_id, recipe_id) DO UPDATE SET
+                current_step = excluded.current_step,
+                completed_steps_json = excluded.completed_steps_json,
+                is_completed = 1,
+                updated_at = datetime('now')
+            """,
+            (recipe_id, last_step, json.dumps(all_indices)),
+        )
+        updated = conn.execute(
+            "SELECT * FROM cooking_progress WHERE user_id = 1 AND recipe_id = ?",
+            (recipe_id,),
+        ).fetchone()
+
+    return jsonify(
+        {
+            "progress": {
+                "recipe_id": recipe_id,
+                "current_step": updated["current_step"],
+                "completed_steps": json.loads(updated["completed_steps_json"]),
+                "is_completed": bool(updated["is_completed"]),
+                "updated_at": updated["updated_at"],
+            },
+            "message": "Cooking session completed",
         }
     ), 200

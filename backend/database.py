@@ -18,7 +18,6 @@ def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA busy_timeout = 5000;")
-    conn.execute("PRAGMA journal_mode = WAL;")
     return conn
 
 
@@ -162,6 +161,19 @@ CREATE TABLE IF NOT EXISTS recently_viewed (
     UNIQUE(user_id, recipe_id)
 );
 
+CREATE TABLE IF NOT EXISTS cooking_progress (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL DEFAULT 1,
+    recipe_id INTEGER NOT NULL,
+    current_step INTEGER NOT NULL DEFAULT 0 CHECK(current_step >= 0),
+    completed_steps_json TEXT NOT NULL DEFAULT '[]',
+    is_completed INTEGER NOT NULL DEFAULT 0 CHECK(is_completed IN (0, 1)),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE,
+    UNIQUE(user_id, recipe_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_recipes_cuisine ON recipes(cuisine);
 CREATE INDEX IF NOT EXISTS idx_recipes_dietary ON recipes(dietary_category);
 CREATE INDEX IF NOT EXISTS idx_ingredients_normalized ON ingredients(normalized_name);
@@ -174,6 +186,8 @@ CREATE INDEX IF NOT EXISTS idx_recently_viewed_time ON recently_viewed(user_id, 
 def init_db(db_path: Optional[str] = None) -> None:
     """Initialize all database tables, constraints, and default user profile."""
     with db_session(db_path) as conn:
+        if (db_path or Config.DATABASE_PATH) != ":memory:":
+            conn.execute("PRAGMA journal_mode = WAL;")
         conn.executescript(SCHEMA_SQL)
         # Safely migrate existing recipes tables if image_url was ever missing
         recipe_cols = {
@@ -208,70 +222,46 @@ def init_db(db_path: Optional[str] = None) -> None:
         )
 
 
-def serialize_recipe_row(conn: sqlite3.Connection, row: sqlite3.Row, user_id: int = 1) -> dict[str, Any]:
-    """Convert a recipe database row into a rich API dictionary."""
-    recipe_id = row["id"]
+def ensure_default_user(conn: sqlite3.Connection) -> sqlite3.Row:
+    """Ensure user id=1 exists and return their row."""
+    row = conn.execute("SELECT * FROM users WHERE id = 1").fetchone()
+    if row is None:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO users (id, name, email, dietary_preference, allergies_json, preferred_cuisines_json, dark_mode)
+            VALUES (1, 'Home Chef', 'chef@recipebot.local', 'all', '[]', '["South Indian", "North Indian"]', 0)
+            """
+        )
+        row = conn.execute("SELECT * FROM users WHERE id = 1").fetchone()
+    return row
 
+
+def serialize_recipe_rows(
+    conn: sqlite3.Connection,
+    rows: list[sqlite3.Row],
+    user_id: int = 1,
+) -> list[dict[str, Any]]:
+    """Batch-serialize recipe database rows using 4 queries instead of 4*N."""
+    if not rows:
+        return []
+
+    recipe_ids = [row["id"] for row in rows]
+    placeholders = ",".join("?" for _ in recipe_ids)
+
+    ing_map: dict[int, list[dict[str, Any]]] = {rid: [] for rid in recipe_ids}
     ing_rows = conn.execute(
-        """
-        SELECT i.id, i.name, i.normalized_name, i.category, i.is_common_indian,
+        f"""
+        SELECT ri.recipe_id, i.id, i.name, i.normalized_name, i.category, i.is_common_indian,
                ri.quantity, ri.is_optional
         FROM recipe_ingredients ri
         JOIN ingredients i ON i.id = ri.ingredient_id
-        WHERE ri.recipe_id = ?
+        WHERE ri.recipe_id IN ({placeholders})
         ORDER BY ri.is_optional ASC, i.name ASC
         """,
-        (recipe_id,),
+        recipe_ids,
     ).fetchall()
-
-    rating_row = conn.execute(
-        """
-        SELECT COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS rating_count
-        FROM recipe_ratings
-        WHERE recipe_id = ?
-        """,
-        (recipe_id,),
-    ).fetchone()
-
-    user_rating_row = conn.execute(
-        """
-        SELECT rating, review FROM recipe_ratings
-        WHERE recipe_id = ? AND user_id = ?
-        """,
-        (recipe_id, user_id),
-    ).fetchone()
-
-    fav_row = conn.execute(
-        "SELECT 1 FROM favorites WHERE recipe_id = ? AND user_id = ?",
-        (recipe_id, user_id),
-    ).fetchone()
-
-    return {
-        "id": recipe_id,
-        "title": row["title"],
-        "description": row["description"],
-        "image_url": row["image_url"],
-        "cuisine": row["cuisine"],
-        "dietary_category": row["dietary_category"],
-        "is_gluten_free": bool(row["is_gluten_free"]),
-        "prep_time_minutes": row["prep_time_minutes"],
-        "cook_time_minutes": row["cook_time_minutes"],
-        "total_time_minutes": row["total_time_minutes"],
-        "difficulty": row["difficulty"],
-        "servings": row["servings"],
-        "instructions": json.loads(row["instructions_json"]),
-        "cooking_tips": json.loads(row["cooking_tips_json"]),
-        "allergens": json.loads(row["allergens_json"]),
-        "calories": row["calories"],
-        "is_popular": bool(row["is_popular"]),
-        "is_ai_generated": bool(row["is_ai_generated"]),
-        "created_at": row["created_at"],
-        "is_favorite": fav_row is not None,
-        "average_rating": round(float(rating_row["avg_rating"]), 1) if rating_row else 0.0,
-        "rating_count": int(rating_row["rating_count"]) if rating_row else 0,
-        "user_rating": int(user_rating_row["rating"]) if user_rating_row else None,
-        "user_review": user_rating_row["review"] if user_rating_row else "",
-        "ingredients": [
+    for ing in ing_rows:
+        ing_map[ing["recipe_id"]].append(
             {
                 "id": ing["id"],
                 "name": ing["name"],
@@ -281,6 +271,76 @@ def serialize_recipe_row(conn: sqlite3.Connection, row: sqlite3.Row, user_id: in
                 "quantity": ing["quantity"],
                 "is_optional": bool(ing["is_optional"]),
             }
-            for ing in ing_rows
-        ],
+        )
+
+    rating_map: dict[int, tuple[float, int]] = {}
+    for rr in conn.execute(
+        f"""
+        SELECT recipe_id, COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS rating_count
+        FROM recipe_ratings
+        WHERE recipe_id IN ({placeholders})
+        GROUP BY recipe_id
+        """,
+        recipe_ids,
+    ).fetchall():
+        rating_map[rr["recipe_id"]] = (round(float(rr["avg_rating"]), 1), int(rr["rating_count"]))
+
+    user_rating_map: dict[int, tuple[int, str]] = {}
+    for ur in conn.execute(
+        f"""
+        SELECT recipe_id, rating, review
+        FROM recipe_ratings
+        WHERE user_id = ? AND recipe_id IN ({placeholders})
+        """,
+        [user_id, *recipe_ids],
+    ).fetchall():
+        user_rating_map[ur["recipe_id"]] = (int(ur["rating"]), ur["review"])
+
+    fav_ids = {
+        fr["recipe_id"]
+        for fr in conn.execute(
+            f"SELECT recipe_id FROM favorites WHERE user_id = ? AND recipe_id IN ({placeholders})",
+            [user_id, *recipe_ids],
+        ).fetchall()
     }
+
+    serialized: list[dict[str, Any]] = []
+    for row in rows:
+        recipe_id = row["id"]
+        avg_rating, rating_count = rating_map.get(recipe_id, (0.0, 0))
+        user_rating_pair = user_rating_map.get(recipe_id)
+        serialized.append(
+            {
+                "id": recipe_id,
+                "title": row["title"],
+                "description": row["description"],
+                "image_url": row["image_url"],
+                "cuisine": row["cuisine"],
+                "dietary_category": row["dietary_category"],
+                "is_gluten_free": bool(row["is_gluten_free"]),
+                "prep_time_minutes": row["prep_time_minutes"],
+                "cook_time_minutes": row["cook_time_minutes"],
+                "total_time_minutes": row["total_time_minutes"],
+                "difficulty": row["difficulty"],
+                "servings": row["servings"],
+                "instructions": json.loads(row["instructions_json"]),
+                "cooking_tips": json.loads(row["cooking_tips_json"]),
+                "allergens": json.loads(row["allergens_json"]),
+                "calories": row["calories"],
+                "is_popular": bool(row["is_popular"]),
+                "is_ai_generated": bool(row["is_ai_generated"]),
+                "created_at": row["created_at"],
+                "is_favorite": recipe_id in fav_ids,
+                "average_rating": avg_rating,
+                "rating_count": rating_count,
+                "user_rating": user_rating_pair[0] if user_rating_pair else None,
+                "user_review": user_rating_pair[1] if user_rating_pair else "",
+                "ingredients": ing_map[recipe_id],
+            }
+        )
+    return serialized
+
+
+def serialize_recipe_row(conn: sqlite3.Connection, row: sqlite3.Row, user_id: int = 1) -> dict[str, Any]:
+    """Convert a single recipe database row into a rich API dictionary."""
+    return serialize_recipe_rows(conn, [row], user_id=user_id)[0]

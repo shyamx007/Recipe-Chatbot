@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   FAVORITES: "recipebot_cached_favorites",
   SHOPPING: "recipebot_cached_shopping",
   PROFILE: "recipebot_cached_profile",
+  COOKING_PROGRESS: "recipebot_cooking_progress_v1",
 };
 
 const inFlightGets = new Map();
@@ -109,7 +110,18 @@ async function request(path, options = {}) {
       apiErr.status = res.status;
       apiErr.code = data?.code || "API_ERROR";
       apiErr.details = data?.details;
+      // Treat 502/503/504 gateway errors or missing local /api proxy 404 as offline-cache eligible for GET/suggest reads
+      apiErr.isNetworkError = res.status >= 502 || (res.status === 404 && baseUrl === "/api");
       throw apiErr;
+    }
+
+    if (!data || typeof data !== "object") {
+      const parseErr = new Error(
+        "Backend returned an invalid response. Check Settings -> Backend API Endpoint URL."
+      );
+      parseErr.code = "API_INVALID_RESPONSE";
+      parseErr.isNetworkError = true;
+      throw parseErr;
     }
 
     return data;
@@ -163,7 +175,15 @@ export const api = {
 
     try {
       const data = await request(`/recipes${suffix}`);
-      if (!suffix) writeCache(STORAGE_KEYS.RECIPES, data.recipes);
+      const isUnfiltered =
+        !params.search &&
+        (!params.cuisine || params.cuisine === "all") &&
+        (!params.dietary || params.dietary === "all") &&
+        !params.max_time &&
+        !params.popular;
+      if (isUnfiltered && Array.isArray(data?.recipes)) {
+        writeCache(STORAGE_KEYS.RECIPES, data.recipes);
+      }
       return data;
     } catch (err) {
       if (err.isNetworkError) {
@@ -172,6 +192,7 @@ export const api = {
           const matched = matchRecipesLocally(cached, {
             ingredients: [],
             dietary_preference: params.dietary || "all",
+            allergies: params.allergies || [],
             cuisine: params.cuisine || "all",
             max_prep_time: params.max_time ? Number(params.max_time) : null,
             search_query: params.search || "",
@@ -357,5 +378,61 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ available_ingredients: availableIngredients }),
     });
+  },
+
+  async getCookingProgress(recipeId) {
+    const allLocal = readCache(STORAGE_KEYS.COOKING_PROGRESS, {});
+    try {
+      const data = await request(`/cooking-progress/${recipeId}`);
+      if (data?.progress) {
+        writeCache(STORAGE_KEYS.COOKING_PROGRESS, {
+          ...allLocal,
+          [recipeId]: data.progress,
+        });
+      }
+      return data;
+    } catch {
+      const local = allLocal[recipeId] || {
+        recipe_id: recipeId,
+        current_step: 0,
+        completed_steps: [],
+        is_completed: false,
+      };
+      return { progress: local, offline: true };
+    }
+  },
+
+  async saveCookingProgress(recipeId, payload) {
+    const allLocal = readCache(STORAGE_KEYS.COOKING_PROGRESS, {});
+    const updatedLocal = {
+      recipe_id: recipeId,
+      current_step: payload.current_step ?? 0,
+      completed_steps: payload.completed_steps || [],
+      is_completed: Boolean(payload.is_completed),
+    };
+    writeCache(STORAGE_KEYS.COOKING_PROGRESS, { ...allLocal, [recipeId]: updatedLocal });
+    try {
+      return await request(`/cooking-progress/${recipeId}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      return { progress: updatedLocal, offline: true };
+    }
+  },
+
+  async completeCookingProgress(recipeId) {
+    const allLocal = readCache(STORAGE_KEYS.COOKING_PROGRESS, {});
+    const nextLocal = {
+      ...(allLocal[recipeId] || {}),
+      recipe_id: recipeId,
+      is_completed: true,
+    };
+    writeCache(STORAGE_KEYS.COOKING_PROGRESS, { ...allLocal, [recipeId]: nextLocal });
+    try {
+      return await request(`/cooking-progress/${recipeId}/complete`, { method: "POST" });
+    } catch {
+      return { progress: nextLocal, offline: true };
+    }
   },
 };
