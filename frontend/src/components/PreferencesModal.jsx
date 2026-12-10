@@ -1,6 +1,14 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
-import { User, Moon, Sun, ShieldCheck, Server, Check, Plus, X } from "lucide-react";
-import { getApiBaseUrl, setCustomApiBaseUrl } from "../services/api";
+import { User, Moon, Sun, ShieldCheck, Server, Check, Plus, X, AlertTriangle, RotateCcw } from "lucide-react";
+import {
+  getApiBaseUrl,
+  getBackendConfigError,
+  hasCustomApiBaseUrl,
+  isValidApiBaseUrlInput,
+  normalizeBaseUrl,
+  setCustomApiBaseUrl,
+  testBackendConnection,
+} from "../services/api";
 
 const DIETS = [
   { id: "all", label: "All Recipes" },
@@ -39,6 +47,8 @@ export const PreferencesModal = memo(function PreferencesModal({
   const [darkMode, setDarkMode] = useState(Boolean(profile?.dark_mode));
   const [customAllergy, setCustomAllergy] = useState("");
   const [serverUrl, setServerUrl] = useState(getApiBaseUrl());
+  const [testingUrl, setTestingUrl] = useState(false);
+  const [urlError, setUrlError] = useState("");
   const closeTimerRef = useRef(null);
 
   useEffect(() => {
@@ -60,6 +70,7 @@ export const PreferencesModal = memo(function PreferencesModal({
       setCuisines(profile?.preferred_cuisines || []);
       setDarkMode(Boolean(profile?.dark_mode));
       setServerUrl(getApiBaseUrl());
+      setUrlError("");
     }
   }, [open, profile]);
 
@@ -119,14 +130,50 @@ export const PreferencesModal = memo(function PreferencesModal({
 
   const handleApplyServerUrl = async (e) => {
     e.preventDefault();
-    const clean = (serverUrl || "").trim();
-    if (clean && clean !== "/api" && !/^https?:\/\/[^/\s]+/i.test(clean)) {
-      onToast?.("Enter a valid URL starting with https:// or http:// (or leave blank for /api).", "error");
+    const raw = (serverUrl || "").trim();
+    if (!isValidApiBaseUrlInput(raw)) {
+      const msg =
+        "Enter a valid backend domain or URL (e.g. https://your-backend.onrender.com/api), or leave blank for default.";
+      setUrlError(msg);
+      onToast?.(msg, "error");
       return;
     }
-    setCustomApiBaseUrl(clean);
-    onToast?.("Backend API URL updated. Checking connection...", "info");
-    await onReconnectBackend();
+
+    const candidate = raw ? normalizeBaseUrl(raw) : "";
+    setUrlError("");
+    setTestingUrl(true);
+    try {
+      if (candidate) {
+        const { baseUrl } = await testBackendConnection(candidate);
+        setCustomApiBaseUrl(baseUrl);
+        setServerUrl(baseUrl);
+        onToast?.(`Connected to ${baseUrl}`, "success");
+      } else {
+        const defaultUrl = setCustomApiBaseUrl("");
+        setServerUrl(defaultUrl);
+        onToast?.(`Reset to default backend (${defaultUrl})`, "info");
+      }
+      await onReconnectBackend();
+    } catch (err) {
+      const msg = err?.message || "Failed to connect to backend URL.";
+      setUrlError(msg);
+      onToast?.(msg, "error");
+    } finally {
+      setTestingUrl(false);
+    }
+  };
+
+  const handleResetServerUrl = async () => {
+    setUrlError("");
+    setTestingUrl(true);
+    try {
+      const defaultUrl = setCustomApiBaseUrl("");
+      setServerUrl(defaultUrl);
+      onToast?.(`Reset backend URL to ${defaultUrl}`, "info");
+      await onReconnectBackend();
+    } finally {
+      setTestingUrl(false);
+    }
   };
 
   return (
@@ -288,13 +335,36 @@ export const PreferencesModal = memo(function PreferencesModal({
               <input
                 type="text"
                 value={serverUrl}
-                onChange={(e) => setServerUrl(e.target.value)}
-                placeholder="https://your-backend.example.com/api"
+                onChange={(e) => {
+                  setServerUrl(e.target.value);
+                  if (urlError) setUrlError("");
+                }}
+                placeholder="https://your-backend.onrender.com/api"
+                aria-label="Backend API Endpoint URL"
               />
-              <button type="submit" className="btn-secondary-sm">
-                Connect
+              <button type="submit" className="btn-secondary-sm" disabled={testingUrl}>
+                {testingUrl ? "Testing..." : "Connect"}
               </button>
+              {hasCustomApiBaseUrl() && (
+                <button
+                  type="button"
+                  className="btn-secondary-sm"
+                  onClick={handleResetServerUrl}
+                  disabled={testingUrl}
+                  title="Reset to default backend URL"
+                  aria-label="Reset backend URL"
+                >
+                  <RotateCcw size={14} />
+                </button>
+              )}
             </div>
+            <small className="muted-text">Active endpoint: {getApiBaseUrl()}</small>
+            {(urlError || getBackendConfigError()) && (
+              <div className="warning-banner compact" role="alert">
+                <AlertTriangle size={15} />
+                <span>{urlError || getBackendConfigError()}</span>
+              </div>
+            )}
           </form>
         </div>
       </div>

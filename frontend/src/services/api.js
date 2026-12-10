@@ -18,31 +18,211 @@ const STORAGE_KEYS = {
 
 const inFlightGets = new Map();
 
-function normalizeBaseUrl(raw) {
-  const trimmed = raw.trim().replace(/\/+$/, "");
-  if (/^https?:\/\/[^/]+$/i.test(trimmed)) {
-    return `${trimmed}/api`;
+const PLACEHOLDER_URL_PATTERNS = [
+  "your-recipebot-domain",
+  "your-backend",
+  "example.com",
+  "<your-",
+];
+
+function isRemoteHttpsPage() {
+  if (typeof window === "undefined") return false;
+  const { protocol, hostname } = window.location;
+  return (
+    protocol === "https:" &&
+    hostname &&
+    !/^(localhost|127\.0\.0\.1)$/i.test(hostname)
+  );
+}
+
+function isProductionHostedContext() {
+  if (typeof window === "undefined") return Boolean(import.meta.env.PROD);
+  const { protocol, hostname } = window.location;
+  // Capacitor Android WebView or remote HTTPS sites (Vercel, Render, custom domain)
+  const isCapacitorWebView =
+    protocol === "capacitor:" ||
+    Boolean(window.Capacitor?.isNativePlatform?.());
+  const isNonLocalHost =
+    hostname && !/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(hostname);
+  return isCapacitorWebView || isNonLocalHost || Boolean(import.meta.env.PROD);
+}
+
+function isLocalhostUrl(url) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(url);
+}
+
+function isPlaceholderUrl(url) {
+  const lower = String(url || "").toLowerCase();
+  return PLACEHOLDER_URL_PATTERNS.some((pat) => lower.includes(pat));
+}
+
+export function normalizeBaseUrl(raw) {
+  let cleaned = String(raw || "").trim();
+  if (!cleaned || cleaned === "/" || cleaned.toLowerCase() === "/api") {
+    return "/api";
   }
-  return trimmed;
+
+  cleaned = cleaned.replace(/\/+$/, "");
+
+  // If the user pasted a hostname without scheme (e.g. "recipebot-api.onrender.com"),
+  // prepend http:// for localhost/127.0.0.1 and https:// for all other hosts.
+  if (!cleaned.startsWith("/") && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(cleaned)) {
+    const scheme = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(cleaned)
+      ? "http://"
+      : "https://";
+    cleaned = `${scheme}${cleaned}`;
+  }
+
+  // Strip accidental "/health" or "/api/health" suffix if pasted from browser
+  cleaned = cleaned.replace(/\/(api\/)?health$/i, (match) =>
+    match.toLowerCase().startsWith("/api/") ? "/api" : ""
+  );
+
+  // Append /api exactly once if no path or root path only; strip duplicate /api/api
+  if (/^https?:\/\/[^/]+$/i.test(cleaned)) {
+    return `${cleaned}/api`;
+  }
+  cleaned = cleaned.replace(/\/api\/api(\/|$)/i, "/api$1");
+  return cleaned;
+}
+
+export function isValidApiBaseUrlInput(raw) {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned || cleaned === "/api") return true;
+  if (isPlaceholderUrl(cleaned)) return false;
+  const normalized = normalizeBaseUrl(cleaned);
+  try {
+    const parsed = new URL(normalized);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export function getApiBaseUrl() {
+  const remoteHttps = isRemoteHttpsPage();
   const saved = localStorage.getItem(STORAGE_KEYS.API_URL);
   if (saved && saved.trim()) {
-    return normalizeBaseUrl(saved);
+    const normalizedSaved = normalizeBaseUrl(saved);
+    const staleLocalOnProd =
+      (remoteHttps || isProductionHostedContext()) && isLocalhostUrl(normalizedSaved);
+    const insecureOnHttps = remoteHttps && normalizedSaved.startsWith("http://");
+    if (staleLocalOnProd || insecureOnHttps || isPlaceholderUrl(normalizedSaved)) {
+      localStorage.removeItem(STORAGE_KEYS.API_URL);
+    } else {
+      return normalizedSaved;
+    }
   }
+
   const envUrl = import.meta.env.VITE_API_BASE_URL;
   if (envUrl && envUrl.trim()) {
-    return normalizeBaseUrl(envUrl);
+    const normalizedEnv = normalizeBaseUrl(envUrl);
+    if (!isPlaceholderUrl(normalizedEnv)) {
+      return normalizedEnv;
+    }
   }
   return "/api";
 }
 
+export function getBackendConfigError() {
+  if (import.meta.env.DEV) {
+    return null;
+  }
+
+  const baseUrl = getApiBaseUrl();
+  const onProdHost = isProductionHostedContext();
+  const remoteHttps = isRemoteHttpsPage();
+
+  if (onProdHost && (!baseUrl || baseUrl === "/api")) {
+    return (
+      "Production backend URL is missing. Set VITE_API_BASE_URL=https://YOUR-BACKEND.onrender.com/api " +
+      "in Vercel Environment Variables and redeploy, or enter your HTTPS Flask backend URL in Kitchen Preferences."
+    );
+  }
+
+  if (remoteHttps && baseUrl.startsWith("http://")) {
+    return (
+      `Production site requires HTTPS backend URL (currently '${baseUrl}'). ` +
+      "Update VITE_API_BASE_URL to https:// or configure it in Kitchen Preferences."
+    );
+  }
+
+  if (onProdHost && isLocalhostUrl(baseUrl)) {
+    return (
+      `Production build cannot use localhost backend '${baseUrl}'. ` +
+      "Update VITE_API_BASE_URL to your hosted HTTPS Flask backend URL."
+    );
+  }
+
+  if (isPlaceholderUrl(baseUrl)) {
+    return (
+      `Backend URL '${baseUrl}' is still a placeholder. ` +
+      "Set VITE_API_BASE_URL to your real deployed Flask backend URL."
+    );
+  }
+
+  return null;
+}
+
+export function hasCustomApiBaseUrl() {
+  const saved = localStorage.getItem(STORAGE_KEYS.API_URL);
+  return Boolean(saved && saved.trim());
+}
+
 export function setCustomApiBaseUrl(url) {
-  if (!url || !url.trim()) {
+  const trimmed = String(url || "").trim();
+  if (!trimmed || trimmed === "/api") {
     localStorage.removeItem(STORAGE_KEYS.API_URL);
-  } else {
-    localStorage.setItem(STORAGE_KEYS.API_URL, normalizeBaseUrl(url));
+    return getApiBaseUrl();
+  }
+  const normalized = normalizeBaseUrl(trimmed);
+  localStorage.setItem(STORAGE_KEYS.API_URL, normalized);
+  return normalized;
+}
+
+export async function testBackendConnection(candidateUrl) {
+  const targetBase = normalizeBaseUrl(candidateUrl);
+  if (isRemoteHttpsPage() && targetBase.startsWith("http://")) {
+    throw new Error(
+      "HTTPS sites (such as Vercel) cannot connect to insecure http:// URLs. Use an https:// backend URL."
+    );
+  }
+  if (isPlaceholderUrl(targetBase)) {
+    throw new Error("Replace the placeholder URL with your real deployed Flask backend URL.");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(`${targetBase}/health`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data || data.status !== "ok") {
+      throw new Error(
+        data?.error ||
+          `Endpoint ${targetBase}/health did not return RecipeBot API health JSON (HTTP ${res.status}).`
+      );
+    }
+    return { baseUrl: targetBase, health: data };
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error(`Connection to ${targetBase}/health timed out after 10s.`);
+    }
+    if (err?.message?.includes("did not return RecipeBot API health")) {
+      throw err;
+    }
+    throw new Error(
+      `Could not connect to ${targetBase}/health. Verify the backend URL, HTTPS certificate, and Flask CORS configuration.`
+    );
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -64,6 +244,15 @@ function writeCache(key, value) {
 }
 
 async function request(path, options = {}) {
+  const configError = getBackendConfigError();
+  if (configError) {
+    const cfgErr = new Error(configError);
+    cfgErr.isConfigError = true;
+    cfgErr.isNetworkError = true;
+    cfgErr.code = "BACKEND_URL_NOT_CONFIGURED";
+    throw cfgErr;
+  }
+
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}${path}`;
   const method = (options.method || "GET").toUpperCase();

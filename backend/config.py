@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 from typing import Pattern
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -63,14 +64,31 @@ class Config:
         _clean_env_value(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "20")) or "20"
     )
 
+    @staticmethod
+    def _normalize_origin(raw: str) -> str:
+        """Normalize an origin string (keeping scheme://host[:port], stripping trailing paths)."""
+        clean = (raw or "").strip().rstrip("/")
+        if not clean:
+            return ""
+        if clean.startswith(("http://", "https://", "capacitor://")):
+            parsed = urlparse(clean)
+            if parsed.scheme and parsed.netloc:
+                return f"{parsed.scheme}://{parsed.netloc}"
+        return clean
+
     @classmethod
     def get_cors_origins(cls) -> list[str | Pattern[str]]:
         """Build allowed CORS origins for localhost dev, Capacitor mobile, Render, and Vercel."""
         origins: list[str | Pattern[str]] = []
         seen: set[str] = set()
 
-        for item in [*cls.ALLOWED_ORIGINS, cls.FRONTEND_URL]:
-            clean = (item or "").strip().rstrip("/")
+        frontend_candidates = [
+            part.strip()
+            for part in (cls.FRONTEND_URL or "").split(",")
+            if part.strip()
+        ]
+        for item in [*cls.ALLOWED_ORIGINS, *frontend_candidates]:
+            clean = cls._normalize_origin(item)
             if clean and clean not in seen:
                 seen.add(clean)
                 origins.append(clean)

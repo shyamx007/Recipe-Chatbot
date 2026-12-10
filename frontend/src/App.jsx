@@ -19,8 +19,9 @@ import {
   Moon,
   Sun,
   SlidersHorizontal,
+  AlertTriangle,
 } from "lucide-react";
-import { api } from "./services/api";
+import { api, getBackendConfigError } from "./services/api";
 import { matchRecipesLocally } from "./services/offlineEngine";
 import {
   cookingTimerStore,
@@ -77,6 +78,7 @@ export default function App() {
   const [loadingInit, setLoadingInit] = useState(true);
   const [health, setHealth] = useState(null);
   const [offlineMode, setOfflineMode] = useState(false);
+  const [backendConfigError, setBackendConfigError] = useState(() => getBackendConfigError());
   const [prefsOpen, setPrefsOpen] = useState(false);
 
   const [profile, setProfile] = useState({
@@ -152,6 +154,8 @@ export default function App() {
 
   const loadInitialData = useCallback(async () => {
     setLoadingInit(true);
+    const cfgError = getBackendConfigError();
+    setBackendConfigError(cfgError);
     try {
       const [healthRes, profRes, ingRes, recRes, recentRes, favRes, shopRes] =
         await Promise.all([
@@ -616,6 +620,22 @@ export default function App() {
       </nav>
 
       <main className="main-viewport">
+        {backendConfigError && (
+          <div className="warning-banner" role="alert">
+            <AlertTriangle size={18} />
+            <div style={{ flex: 1 }}>
+              <strong>Backend URL Configuration Required</strong>
+              <p>{backendConfigError}</p>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary-sm"
+              onClick={() => setPrefsOpen(true)}
+            >
+              Configure URL
+            </button>
+          </div>
+        )}
         {loadingInit ? (
           <div className="splash-loader">
             <Loader2 size={32} className="spin text-green" />

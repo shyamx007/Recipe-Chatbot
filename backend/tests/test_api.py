@@ -573,6 +573,7 @@ def test_upstream_gemini_error_classification(client, monkeypatch, exc_factory, 
         "http://localhost:5173",
         "https://recipebot-ai.vercel.app",
         "https://recipebot-ai-git-main-demo.vercel.app",
+        "https://recipe-chatbot-git-main-shyamsundarbhat580-9620s-projects.vercel.app",
         "https://recipebot-web.onrender.com",
     ],
 )
@@ -580,6 +581,17 @@ def test_cors_allows_localhost_and_vercel_domains(client, origin):
     res = client.get("/api/health", headers={"Origin": origin})
     assert res.status_code == 200
     assert res.headers.get("Access-Control-Allow-Origin") == origin
+
+    preflight = client.options(
+        "/api/chat",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type",
+        },
+    )
+    assert preflight.status_code in (200, 204)
+    assert preflight.headers.get("Access-Control-Allow-Origin") == origin
 
 
 def test_gunicorn_config_binds_platform_port(monkeypatch):
@@ -717,4 +729,12 @@ def test_recipes_allergy_filter_case_dedup_and_security_headers(client):
     )
     assert dup_res.status_code == 200
     assert dup_res.get_json()["recipe"]["title"] == "Classic Masala Dosa"
+
+
+def test_root_backend_url_returns_ok(client):
+    res = client.get("/")
+    assert res.status_code == 200
+    body = res.get_json()
+    assert body["status"] == "ok"
+    assert body["health_endpoint"] == "/api/health"
 

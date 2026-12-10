@@ -40,6 +40,16 @@ def create_app(db_path: Optional[str] = None) -> Flask:
     validate_ai_startup()
     app.register_blueprint(api_bp)
 
+    @app.get("/")
+    def root_index():
+        return jsonify(
+            {
+                "service": "RecipeBot AI API",
+                "status": "ok",
+                "health_endpoint": "/api/health",
+            }
+        ), 200
+
     @app.errorhandler(404)
     def not_found(_err):
         return jsonify({"error": "Endpoint not found"}), 404
